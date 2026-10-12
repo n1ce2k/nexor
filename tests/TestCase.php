@@ -3,7 +3,9 @@
 namespace Tests;
 
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Nexor\Cms\Support\Licensing;
 use Nexor\Cms\Support\RootHtaccess;
+use ReflectionProperty;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -23,6 +25,10 @@ abstract class TestCase extends BaseTestCase
         @unlink(RootHtaccess::path());
         @unlink(RootHtaccess::path().'.bak');
         RootHtaccess::usePath(null);
+
+        // Тест мог подменить издателя лицензий своим — следующему он не нужен.
+        (new ReflectionProperty(Licensing::class, 'issuer'))->setValue(null, null);
+        Licensing::flush();
 
         parent::tearDown();
     }

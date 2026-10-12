@@ -9,6 +9,7 @@ use Nexor\Cms\Enums\License;
 use Nexor\Cms\Models\Role;
 use Nexor\Cms\Support\License\LicenseKey;
 use Nexor\Cms\Support\Licensing;
+use ReflectionProperty;
 use Tests\TestCase;
 
 /**
@@ -29,7 +30,8 @@ class InstallCommandTest extends TestCase
         $pair = $this->keyPair();
         $this->privateKey = $pair['private'];
 
-        config(['nexor.license_public_key' => $pair['public'], 'nexor.license' => 'lite', 'nexor.license_key' => null]);
+        config(['nexor.license' => 'lite', 'nexor.license_key' => null]);
+        (new ReflectionProperty(Licensing::class, 'issuer'))->setValue(null, $pair['public']);
         Licensing::flush();
     }
 

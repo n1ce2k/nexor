@@ -5,6 +5,7 @@ namespace Tests\Concerns;
 use Nexor\Cms\Enums\License;
 use Nexor\Cms\Support\License\LicenseKey;
 use Nexor\Cms\Support\Licensing;
+use ReflectionProperty;
 
 /**
  * Своя пара ключей на время теста: настоящий приватный ключ издателя лежит вне
@@ -23,7 +24,17 @@ trait IssuesLicenseKeys
     {
         [$this->privateKey, $this->publicKey] = $this->issuerPair();
 
-        config(['nexor.license_public_key' => $this->publicKey]);
+        $this->trustIssuer($this->publicKey);
+    }
+
+    /**
+     * Подменяет издателя, которому верит сайт.
+     *
+     * Публичного способа нет нарочно: он был бы лазейкой для подделки ключей.
+     */
+    protected function trustIssuer(?string $publicKey): void
+    {
+        (new ReflectionProperty(Licensing::class, 'issuer'))->setValue(null, $publicKey);
         Licensing::flush();
     }
 

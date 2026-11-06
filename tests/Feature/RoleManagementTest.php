@@ -19,13 +19,13 @@ class RoleManagementTest extends TestCase
         $admin = $this->adminWith(['roles.create']);
         $permissions = Permission::factory()->count(3)->create();
 
-        $this->actingAs($admin)->post(route('admin.roles.store'), [
+        $this->actingAs($admin)->postJson(route('admin.api.roles.store'), [
             'code' => 'editors',
             'name' => 'Редакторы',
             'description' => 'Правят контент',
             'sort' => 250,
             'permissions' => $permissions->pluck('id')->all(),
-        ])->assertRedirect(route('admin.roles.index'));
+        ])->assertSuccessful();
 
         $role = Role::query()->where('code', 'editors')->firstOrFail();
 
@@ -36,11 +36,11 @@ class RoleManagementTest extends TestCase
     public function test_the_code_must_be_a_valid_slug(): void
     {
         $this->actingAs($this->adminWith(['roles.create']))
-            ->post(route('admin.roles.store'), [
+            ->postJson(route('admin.api.roles.store'), [
                 'code' => 'Не Слаг!',
                 'name' => 'Плохой код',
             ])
-            ->assertSessionHasErrors('code');
+            ->assertJsonValidationErrors('code');
     }
 
     public function test_the_code_of_a_system_role_cannot_be_changed(): void
@@ -48,10 +48,10 @@ class RoleManagementTest extends TestCase
         $admin = $this->adminWith(['roles.update']);
         $role = Role::factory()->system()->create(['code' => 'administrator']);
 
-        $this->actingAs($admin)->put(route('admin.roles.update', $role), [
+        $this->actingAs($admin)->putJson(route('admin.api.roles.update', $role), [
             'code' => 'hijacked',
             'name' => 'Переименована',
-        ])->assertRedirect(route('admin.roles.index'));
+        ])->assertSuccessful();
 
         $role->refresh();
 
@@ -66,10 +66,10 @@ class RoleManagementTest extends TestCase
 
         $role = Role::factory()->system()->create(['code' => Role::SUPER_ADMIN, 'name' => 'Супер']);
 
-        $this->actingAs($admin)->put(route('admin.roles.update', $role), [
+        $this->actingAs($admin)->putJson(route('admin.api.roles.update', $role), [
             'name' => 'Супер',
             'permissions' => [],
-        ])->assertRedirect();
+        ])->assertSuccessful();
 
         $this->assertSame(Permission::query()->count(), $role->fresh()->permissions()->count());
     }
@@ -80,8 +80,8 @@ class RoleManagementTest extends TestCase
         $role = Role::factory()->system()->create();
 
         $this->actingAs($admin)
-            ->delete(route('admin.roles.destroy', $role))
-            ->assertSessionHas('error');
+            ->deleteJson(route('admin.api.roles.destroy', $role))
+            ->assertStatus(422);
 
         $this->assertModelExists($role);
     }
@@ -93,8 +93,8 @@ class RoleManagementTest extends TestCase
         User::factory()->create()->roles()->attach($role);
 
         $this->actingAs($admin)
-            ->delete(route('admin.roles.destroy', $role))
-            ->assertSessionHas('error');
+            ->deleteJson(route('admin.api.roles.destroy', $role))
+            ->assertStatus(422);
 
         $this->assertModelExists($role);
     }
@@ -105,8 +105,8 @@ class RoleManagementTest extends TestCase
         $role = Role::factory()->create();
 
         $this->actingAs($admin)
-            ->delete(route('admin.roles.destroy', $role))
-            ->assertRedirect(route('admin.roles.index'));
+            ->deleteJson(route('admin.api.roles.destroy', $role))
+            ->assertSuccessful();
 
         $this->assertModelMissing($role);
     }

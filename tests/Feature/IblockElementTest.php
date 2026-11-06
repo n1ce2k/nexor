@@ -22,13 +22,13 @@ class IblockElementTest extends TestCase
         $iblock = Iblock::factory()->create();
 
         $this->actingAs($this->adminWith())
-            ->get(route('admin.iblocks.elements.index', $iblock))
+            ->getJson(route('admin.api.iblocks.elements.index', $iblock))
             ->assertForbidden();
 
         $granted = $this->grantIblock($this->adminWith(), $iblock);
 
         $this->actingAs($granted)
-            ->get(route('admin.iblocks.elements.index', $iblock))
+            ->getJson(route('admin.api.iblocks.elements.index', $iblock))
             ->assertOk();
     }
 
@@ -45,7 +45,7 @@ class IblockElementTest extends TestCase
 
         $admin = $this->grantIblock($this->adminWith(), $iblock, ['view', 'create']);
 
-        $this->actingAs($admin)->post(route('admin.iblocks.elements.store', $iblock), [
+        $this->actingAs($admin)->postJson(route('admin.api.iblocks.elements.store', $iblock), [
             'name' => 'Тестовый элемент',
             'code' => 'test-element',
             'is_active' => '1',
@@ -58,7 +58,7 @@ class IblockElementTest extends TestCase
                 'HEX' => '#a1b2c3',
                 'FINISH' => (string) $select->enums->first()->id,
             ],
-        ])->assertRedirect(route('admin.iblocks.elements.index', $iblock));
+        ])->assertSuccessful();
 
         $element = IblockElement::query()->where('code', 'test-element')->firstOrFail();
         $values = $element->propertyValues();
@@ -81,10 +81,10 @@ class IblockElementTest extends TestCase
 
         $admin = $this->grantIblock($this->adminWith(), $iblock, ['view', 'create']);
 
-        $this->actingAs($admin)->post(route('admin.iblocks.elements.store', $iblock), [
+        $this->actingAs($admin)->postJson(route('admin.api.iblocks.elements.store', $iblock), [
             'name' => 'Без артикула',
             'properties' => ['ARTICLE' => ''],
-        ])->assertSessionHasErrors('properties.ARTICLE');
+        ])->assertJsonValidationErrors('properties.ARTICLE');
     }
 
     public function test_an_integer_property_rejects_a_value_outside_its_range(): void
@@ -97,10 +97,10 @@ class IblockElementTest extends TestCase
 
         $admin = $this->grantIblock($this->adminWith(), $iblock, ['view', 'create']);
 
-        $this->actingAs($admin)->post(route('admin.iblocks.elements.store', $iblock), [
+        $this->actingAs($admin)->postJson(route('admin.api.iblocks.elements.store', $iblock), [
             'name' => 'Слишком тяжёлый',
             'properties' => ['WEIGHT' => '500'],
-        ])->assertSessionHasErrors('properties.WEIGHT');
+        ])->assertJsonValidationErrors('properties.WEIGHT');
     }
 
     public function test_a_multiple_property_stores_every_submitted_value(): void
@@ -110,10 +110,10 @@ class IblockElementTest extends TestCase
 
         $admin = $this->grantIblock($this->adminWith(), $iblock, ['view', 'create']);
 
-        $this->actingAs($admin)->post(route('admin.iblocks.elements.store', $iblock), [
+        $this->actingAs($admin)->postJson(route('admin.api.iblocks.elements.store', $iblock), [
             'name' => 'С тегами',
             'properties' => ['TAGS' => ['краска', 'фасад', '']],
-        ])->assertRedirect();
+        ])->assertSuccessful();
 
         $element = IblockElement::query()->where('name', 'С тегами')->firstOrFail();
 
@@ -127,17 +127,17 @@ class IblockElementTest extends TestCase
 
         $admin = $this->grantIblock($this->adminWith(), $iblock, ['view', 'create', 'update']);
 
-        $this->actingAs($admin)->post(route('admin.iblocks.elements.store', $iblock), [
+        $this->actingAs($admin)->postJson(route('admin.api.iblocks.elements.store', $iblock), [
             'name' => 'Элемент',
             'properties' => ['ARTICLE' => 'СТАРЫЙ'],
         ]);
 
         $element = IblockElement::query()->where('name', 'Элемент')->firstOrFail();
 
-        $this->actingAs($admin)->put(route('admin.iblocks.elements.update', [$iblock, $element]), [
+        $this->actingAs($admin)->putJson(route('admin.api.iblocks.elements.update', [$iblock, $element]), [
             'name' => 'Элемент',
             'properties' => ['ARTICLE' => 'НОВЫЙ'],
-        ])->assertRedirect();
+        ])->assertSuccessful();
 
         $this->assertSame(1, $element->values()->count());
         $this->assertSame('НОВЫЙ', $element->fresh()->propertyValues()['ARTICLE']);
@@ -152,10 +152,10 @@ class IblockElementTest extends TestCase
 
         $admin = $this->grantIblock($this->adminWith(), $iblock, ['view', 'create']);
 
-        $this->actingAs($admin)->post(route('admin.iblocks.elements.store', $iblock), [
+        $this->actingAs($admin)->post(route('admin.api.iblocks.elements.store', $iblock), [
             'name' => 'С картинкой',
             'property_files' => ['PHOTO' => UploadedFile::fake()->image('swatch.jpg')],
-        ])->assertRedirect();
+        ], ['Accept' => 'application/json'])->assertSuccessful();
 
         $element = IblockElement::query()->where('name', 'С картинкой')->firstOrFail();
         $path = $element->values()->firstOrFail()->value_string;
@@ -172,11 +172,11 @@ class IblockElementTest extends TestCase
 
         $admin = $this->grantIblock($this->adminWith(), $iblock, ['view', 'create']);
 
-        $this->actingAs($admin)->post(route('admin.iblocks.elements.store', $iblock), [
+        $this->actingAs($admin)->postJson(route('admin.api.iblocks.elements.store', $iblock), [
             'name' => 'В двух разделах',
             'section_id' => $main->id,
             'sections' => [$main->id, $extra->id],
-        ])->assertRedirect();
+        ])->assertSuccessful();
 
         $element = IblockElement::query()->where('name', 'В двух разделах')->firstOrFail();
 
@@ -200,11 +200,12 @@ class IblockElementTest extends TestCase
 
         $admin = $this->grantIblock($this->adminWith(), $iblock);
 
-        $this->actingAs($admin)
-            ->get(route('admin.iblocks.elements.index', [$iblock, 'prop' => ['ARTICLE' => '777']]))
+        $names = $this->actingAs($admin)
+            ->getJson(route('admin.api.iblocks.elements.index', [$iblock, 'prop' => ['ARTICLE' => '777']]))
             ->assertOk()
-            ->assertSee('Подходит')
-            ->assertDontSee('Не подходит');
+            ->json('data.*.name');
+
+        $this->assertSame(['Подходит'], $names);
     }
 
     public function test_deleting_a_property_removes_its_values(): void
@@ -218,8 +219,8 @@ class IblockElementTest extends TestCase
         $admin = $this->adminWith(['iblocks.update']);
 
         $this->actingAs($admin)
-            ->delete(route('admin.iblocks.properties.destroy', [$iblock, $property]))
-            ->assertRedirect();
+            ->deleteJson(route('admin.api.iblocks.properties.destroy', [$iblock, $property]))
+            ->assertSuccessful();
 
         $this->assertSame(0, $element->values()->count());
     }
@@ -232,7 +233,7 @@ class IblockElementTest extends TestCase
         $admin = $this->grantIblock($this->adminWith(), $iblock, ['view', 'update']);
 
         $this->actingAs($admin)
-            ->get(route('admin.iblocks.elements.edit', [$iblock, $foreign]))
+            ->getJson(route('admin.api.iblocks.elements.show', [$iblock, $foreign]))
             ->assertNotFound();
     }
 }

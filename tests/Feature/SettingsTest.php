@@ -25,43 +25,46 @@ class SettingsTest extends TestCase
     public function test_the_settings_screen_needs_the_view_permission(): void
     {
         $this->actingAs($this->adminWith())
-            ->get(route('admin.settings.index'))
+            ->getJson(route('admin.api.settings.index'))
             ->assertForbidden();
 
         $this->actingAs($this->adminWith(['settings.view']))
-            ->get(route('admin.settings.index'))
+            ->getJson(route('admin.api.settings.index'))
             ->assertOk()
-            ->assertSee('Название сайта');
+            ->assertJsonFragment(['name' => 'Название сайта']);
     }
 
     public function test_scalar_settings_are_saved(): void
     {
         $admin = $this->adminWith(['settings.view', 'settings.update']);
 
-        $this->actingAs($admin)->put(route('admin.settings.update'), [
+        $this->actingAs($admin)->putJson(route('admin.api.settings.update'), [
             'settings' => [
                 'site__name' => 'NEXOR Test',
                 'contacts__phone' => '+7 900 000-00-00',
                 'site__maintenance' => '1',
             ],
-        ])->assertRedirect();
+        ])->assertSuccessful();
 
         $this->assertSame('NEXOR Test', Setting::get('site.name'));
         $this->assertSame('+7 900 000-00-00', Setting::get('contacts.phone'));
         $this->assertTrue(Setting::get('site.maintenance'));
     }
 
-    public function test_a_boolean_setting_falls_back_to_false_when_unchecked(): void
+    public function test_a_boolean_setting_is_switched_off_and_absent_keys_stay_as_they_were(): void
     {
         Setting::put('site.maintenance', '1');
+        Setting::put('contacts.phone', '+7 900 000-00-00');
 
         $admin = $this->adminWith(['settings.view', 'settings.update']);
 
-        $this->actingAs($admin)->put(route('admin.settings.update'), [
-            'settings' => ['site__name' => 'NEXOR'],
-        ])->assertRedirect();
+        $this->actingAs($admin)->putJson(route('admin.api.settings.update'), [
+            'settings' => ['site__name' => 'NEXOR', 'site__maintenance' => false],
+        ])->assertSuccessful();
 
         $this->assertFalse(Setting::get('site.maintenance'));
+        // Панель присылает только то, что показала: чего нет в запросе — не трогаем.
+        $this->assertSame('+7 900 000-00-00', Setting::get('contacts.phone'));
     }
 
     public function test_a_logo_is_stored_as_a_file(): void
@@ -70,10 +73,11 @@ class SettingsTest extends TestCase
 
         $admin = $this->adminWith(['settings.view', 'settings.update']);
 
-        $this->actingAs($admin)->put(route('admin.settings.update'), [
+        $this->actingAs($admin)->post(route('admin.api.settings.update'), [
+            '_method' => 'PUT',
             'settings' => ['site__name' => 'NEXOR'],
             'file_site__logo' => UploadedFile::fake()->image('logo.png'),
-        ])->assertRedirect();
+        ], ['Accept' => 'application/json'])->assertSuccessful();
 
         $path = Setting::get('site.logo');
 
@@ -221,11 +225,11 @@ class SettingsTest extends TestCase
     {
         Cookies::save(['enabled' => true, 'banner_title' => 'Про cookie']);
 
-        // Классический экран сохраняет всё, что видит, — значения модуля он
-        // раньше обнулял, потому что форма их не присылала.
+        // Экран настроек сохраняет всё, что видит, — значения модуля он
+        // обнулять не должен, хотя форма их и не присылает.
         $this->actingAs($this->adminWith(['settings.view', 'settings.update']))
-            ->put(route('admin.settings.update'), ['settings' => ['site__name' => 'NEXOR']])
-            ->assertRedirect();
+            ->putJson(route('admin.api.settings.update'), ['settings' => ['site__name' => 'NEXOR']])
+            ->assertSuccessful();
 
         $this->assertTrue(Cookies::get('enabled'));
         $this->assertSame('Про cookie', Cookies::get('banner_title'));

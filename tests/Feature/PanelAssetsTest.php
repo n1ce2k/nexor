@@ -61,14 +61,12 @@ class PanelAssetsTest extends TestCase
     public function test_an_old_published_config_still_gets_new_nested_keys(): void
     {
         // Опубликованный конфиг сайта без ключа panel.assets, как до его появления.
-        config(['nexor' => ['panel' => ['default' => 'vue'], 'panel_extensions' => ['resources/js/site-panel.js']]]);
+        config(['nexor' => ['panel' => [], 'panel_extensions' => ['resources/js/site-panel.js']]]);
 
         (new NexorServiceProvider($this->app))->register();
 
-        $this->assertSame('vue', config('nexor.panel.default'));
         // Значение зависит от NEXOR_PANEL_ASSETS в .env — важно, что ключ вернулся.
         $this->assertContains(config('nexor.panel.assets'), ['dist', 'vite']);
-        $this->assertSame('classic', config('nexor.panel.classic_path'));
         $this->assertSame(['resources/js/site-panel.js'], config('nexor.panel_extensions'));
     }
 

@@ -21,14 +21,14 @@ class IblockStructureTest extends TestCase
         $admin = $this->adminWith(['iblocks.create']);
         $type = IblockType::factory()->create();
 
-        $this->actingAs($admin)->post(route('admin.iblocks.store'), [
+        $this->actingAs($admin)->postJson(route('admin.api.iblocks.store'), [
             'iblock_type_id' => $type->id,
             'code' => 'news',
             'name' => 'Новости',
             'has_sections' => '1',
             'is_active' => '1',
             'sort' => 100,
-        ])->assertRedirect();
+        ])->assertSuccessful();
 
         $iblock = Iblock::query()->where('code', 'news')->firstOrFail();
 
@@ -56,7 +56,7 @@ class IblockStructureTest extends TestCase
         $admin = $this->adminWith(['iblocks.update']);
         $iblock = Iblock::factory()->create();
 
-        $this->actingAs($admin)->post(route('admin.iblocks.properties.store', $iblock), [
+        $this->actingAs($admin)->postJson(route('admin.api.iblocks.properties.store', $iblock), [
             'code' => 'PRICE',
             'name' => 'Цена',
             'type' => PropertyType::Decimal->value,
@@ -64,7 +64,7 @@ class IblockStructureTest extends TestCase
             'is_filterable' => '1',
             'sort' => 100,
             'settings' => ['min' => 0, 'step' => 0.01, 'suffix' => '₽', 'rows' => 5],
-        ])->assertRedirect(route('admin.iblocks.properties.index', $iblock));
+        ])->assertSuccessful();
 
         $property = IblockProperty::query()->where('code', 'PRICE')->firstOrFail();
 
@@ -80,21 +80,21 @@ class IblockStructureTest extends TestCase
         $admin = $this->adminWith(['iblocks.update']);
         $iblock = Iblock::factory()->create();
 
-        $this->actingAs($admin)->post(route('admin.iblocks.properties.store', $iblock), [
+        $this->actingAs($admin)->postJson(route('admin.api.iblocks.properties.store', $iblock), [
             'code' => 'MATERIAL',
             'name' => 'Материал',
             'type' => PropertyType::String->value,
             'with_description' => '1',
-        ])->assertRedirect(route('admin.iblocks.properties.index', $iblock));
+        ])->assertSuccessful();
 
         $property = IblockProperty::query()->where('code', 'MATERIAL')->firstOrFail();
 
         $this->assertTrue($property->with_description);
 
         $this->actingAs($admin)
-            ->get(route('admin.iblocks.properties.edit', [$iblock, $property]))
+            ->getJson(route('admin.api.iblocks.properties.show', [$iblock, $property]))
             ->assertOk()
-            ->assertSee('Выводить поле для описания свойства');
+            ->assertJsonPath('data.with_description', true);
     }
 
     public function test_a_select_property_stores_its_options(): void
@@ -102,7 +102,7 @@ class IblockStructureTest extends TestCase
         $admin = $this->adminWith(['iblocks.update']);
         $iblock = Iblock::factory()->create();
 
-        $this->actingAs($admin)->post(route('admin.iblocks.properties.store', $iblock), [
+        $this->actingAs($admin)->postJson(route('admin.api.iblocks.properties.store', $iblock), [
             'code' => 'SIZE',
             'name' => 'Размер',
             'type' => PropertyType::Select->value,
@@ -111,7 +111,7 @@ class IblockStructureTest extends TestCase
                 ['value' => 'Средний', 'code' => 'm', 'sort' => 200],
                 ['value' => '', 'code' => 'ignored'],
             ],
-        ])->assertRedirect();
+        ])->assertSuccessful();
 
         $property = IblockProperty::query()->where('code', 'SIZE')->firstOrFail();
 
@@ -126,11 +126,11 @@ class IblockStructureTest extends TestCase
         $iblock = Iblock::factory()->create();
         IblockProperty::factory()->create(['iblock_id' => $iblock->id, 'code' => 'COLOR']);
 
-        $this->actingAs($admin)->post(route('admin.iblocks.properties.store', $iblock), [
+        $this->actingAs($admin)->postJson(route('admin.api.iblocks.properties.store', $iblock), [
             'code' => 'COLOR',
             'name' => 'Дубль',
             'type' => PropertyType::String->value,
-        ])->assertSessionHasErrors('code');
+        ])->assertJsonValidationErrors('code');
     }
 
     public function test_the_same_property_code_is_allowed_in_another_infoblock(): void
@@ -141,11 +141,11 @@ class IblockStructureTest extends TestCase
 
         IblockProperty::factory()->create(['iblock_id' => $first->id, 'code' => 'COLOR']);
 
-        $this->actingAs($admin)->post(route('admin.iblocks.properties.store', $second), [
+        $this->actingAs($admin)->postJson(route('admin.api.iblocks.properties.store', $second), [
             'code' => 'COLOR',
             'name' => 'Цвет',
             'type' => PropertyType::Color->value,
-        ])->assertSessionHasNoErrors();
+        ])->assertSuccessful();
     }
 
     public function test_sections_keep_their_depth_and_path_in_sync(): void
@@ -187,11 +187,11 @@ class IblockStructureTest extends TestCase
         $admin = $this->grantIblock($this->adminWith(), $iblock, ['view', 'update']);
 
         $this->actingAs($admin)
-            ->put(route('admin.iblocks.sections.update', [$iblock, $section]), [
+            ->putJson(route('admin.api.iblocks.sections.update', [$iblock, $section]), [
                 'name' => $section->name,
                 'parent_id' => $section->id,
             ])
-            ->assertSessionHasErrors('parent_id');
+            ->assertJsonValidationErrors('parent_id');
     }
 
     public function test_deleting_an_infoblock_permission_row_follows_a_force_delete(): void

@@ -20,9 +20,9 @@ class AdminAuthTest extends TestCase
             ->assertSee('Панель управления');
     }
 
-    public function test_guests_are_redirected_from_the_dashboard(): void
+    public function test_guests_are_redirected_from_the_panel(): void
     {
-        $this->get(route('admin.dashboard'))->assertRedirect(route('admin.login'));
+        $this->get(route('admin.panel'))->assertRedirect(route('admin.login'));
     }
 
     /**
@@ -34,7 +34,6 @@ class AdminAuthTest extends TestCase
         $this->assertFalse(app('router')->has('login'));
 
         $this->get(Nexor::home())->assertRedirect(route('admin.login'));
-        $this->get(route('admin.dashboard'))->assertRedirect(route('admin.login'));
         $this->get('/admin/users')->assertRedirect(route('admin.login'));
         $this->getJson('/admin/api/bootstrap')->assertUnauthorized();
     }
@@ -140,11 +139,14 @@ class AdminAuthTest extends TestCase
             ->assertSee('id="nexor-panel"', false);
     }
 
-    public function test_the_classic_panel_still_renders(): void
+    public function test_the_classic_panel_is_gone(): void
     {
+        // Классической Blade-панели больше нет: её адрес — обычная страница Vue.
+        $this->assertFalse(app('router')->has('admin.dashboard'));
+
         $this->actingAs($this->adminWith())
-            ->get(route('admin.dashboard'))
+            ->get('/admin/classic')
             ->assertOk()
-            ->assertSee('Рабочий стол');
+            ->assertSee('id="nexor-panel"', false);
     }
 }

@@ -17,7 +17,7 @@ class UserManagementTest extends TestCase
     public function test_the_list_is_hidden_without_the_view_permission(): void
     {
         $this->actingAs($this->adminWith())
-            ->get(route('admin.users.index'))
+            ->getJson(route('admin.api.users.index'))
             ->assertForbidden();
     }
 
@@ -27,9 +27,9 @@ class UserManagementTest extends TestCase
         $other = User::factory()->create(['name' => 'Пётр Тестов']);
 
         $this->actingAs($admin)
-            ->get(route('admin.users.index'))
+            ->getJson(route('admin.api.users.index'))
             ->assertOk()
-            ->assertSee($other->name);
+            ->assertJsonFragment(['name' => $other->name]);
     }
 
     public function test_a_user_can_be_created_with_roles(): void
@@ -37,7 +37,7 @@ class UserManagementTest extends TestCase
         $admin = $this->adminWith(['users.create']);
         $role = Role::factory()->create();
 
-        $this->actingAs($admin)->post(route('admin.users.store'), [
+        $this->actingAs($admin)->postJson(route('admin.api.users.store'), [
             'name' => 'Новый Редактор',
             'login' => 'editor',
             'email' => 'editor@example.test',
@@ -45,7 +45,7 @@ class UserManagementTest extends TestCase
             'password_confirmation' => 'secret123',
             'is_active' => '1',
             'roles' => [$role->id],
-        ])->assertRedirect(route('admin.users.index'));
+        ])->assertSuccessful();
 
         $created = User::query()->where('email', 'editor@example.test')->firstOrFail();
 
@@ -74,22 +74,22 @@ class UserManagementTest extends TestCase
         $admin = $this->adminWith(['users.create']);
         $existing = User::factory()->create(['login' => 'editor']);
 
-        $this->actingAs($admin)->post(route('admin.users.store'), [
+        $this->actingAs($admin)->postJson(route('admin.api.users.store'), [
             'name' => 'Дубль',
             'login' => 'editor',
             'email' => 'unique@example.test',
             'password' => 'secret123',
             'password_confirmation' => 'secret123',
-        ])->assertSessionHasErrors('login');
+        ])->assertJsonValidationErrors('login');
 
         // С «собакой» логин принять нельзя: иначе он спорит с почтой на входе.
-        $this->actingAs($admin)->post(route('admin.users.store'), [
+        $this->actingAs($admin)->postJson(route('admin.api.users.store'), [
             'name' => 'Почта',
             'login' => 'someone@example.test',
             'email' => 'unique@example.test',
             'password' => 'secret123',
             'password_confirmation' => 'secret123',
-        ])->assertSessionHasErrors('login');
+        ])->assertJsonValidationErrors('login');
     }
 
     public function test_creating_a_user_requires_a_unique_email(): void
@@ -97,13 +97,13 @@ class UserManagementTest extends TestCase
         $admin = $this->adminWith(['users.create']);
         $existing = User::factory()->create();
 
-        $this->actingAs($admin)->post(route('admin.users.store'), [
+        $this->actingAs($admin)->postJson(route('admin.api.users.store'), [
             'name' => 'Дубль',
             'login' => 'duble',
             'email' => $existing->email,
             'password' => 'secret123',
             'password_confirmation' => 'secret123',
-        ])->assertSessionHasErrors('email');
+        ])->assertJsonValidationErrors('email');
     }
 
     public function test_the_password_stays_unchanged_when_the_field_is_left_empty(): void
@@ -112,14 +112,14 @@ class UserManagementTest extends TestCase
         $user = User::factory()->create();
         $original = $user->password;
 
-        $this->actingAs($admin)->put(route('admin.users.update', $user), [
+        $this->actingAs($admin)->putJson(route('admin.api.users.update', $user), [
             'name' => 'Переименован',
             'login' => $user->login,
             'email' => $user->email,
             'password' => '',
             'password_confirmation' => '',
             'is_active' => '1',
-        ])->assertRedirect(route('admin.users.index'));
+        ])->assertSuccessful();
 
         $user->refresh();
 
@@ -132,13 +132,13 @@ class UserManagementTest extends TestCase
         $admin = $this->adminWith(['users.update']);
         $otherRole = Role::factory()->create();
 
-        $this->actingAs($admin)->put(route('admin.users.update', $admin), [
+        $this->actingAs($admin)->putJson(route('admin.api.users.update', $admin), [
             'name' => $admin->name,
             'login' => $admin->login,
             'email' => $admin->email,
             'is_active' => '0',
             'roles' => [$otherRole->id],
-        ])->assertRedirect();
+        ])->assertSuccessful();
 
         $admin->refresh();
 
@@ -151,8 +151,8 @@ class UserManagementTest extends TestCase
         $admin = $this->adminWith(['users.delete']);
 
         $this->actingAs($admin)
-            ->delete(route('admin.users.destroy', $admin))
-            ->assertSessionHas('error');
+            ->deleteJson(route('admin.api.users.destroy', $admin))
+            ->assertStatus(422);
 
         $this->assertNull($admin->fresh()->deleted_at);
     }
@@ -163,8 +163,8 @@ class UserManagementTest extends TestCase
         $victim = User::factory()->create();
 
         $this->actingAs($admin)
-            ->delete(route('admin.users.destroy', $victim))
-            ->assertRedirect(route('admin.users.index'));
+            ->deleteJson(route('admin.api.users.destroy', $victim))
+            ->assertSuccessful();
 
         $this->assertSoftDeleted($victim);
     }

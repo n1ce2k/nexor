@@ -163,6 +163,28 @@ class RestoreTest extends TestCase
         $this->postJson(route('admin.restore.step'), ['token' => $started->json('token')])->assertForbidden();
     }
 
+    public function test_a_site_folder_closed_for_writing_is_reported_before_the_start(): void
+    {
+        $admin = $this->adminWith(['backups.restore']);
+        $backup = $this->backup(['database' => false, 'files' => 'uploads']);
+
+        // Папка сайта, в которую писать нельзя: путь проходит через файл.
+        config(['nexor.backups.root' => $this->root.'/public/index.php/site']);
+
+        $message = $this->actingAs($admin)
+            ->postJson(route('admin.api.restore.store'), ['backup' => $backup->id(), 'files' => true, 'database' => false])
+            ->assertStatus(422)
+            ->json('message');
+
+        $this->assertStringContainsString('не может писать в папку', $message);
+        $this->assertNull(Restore::current());
+
+        // Только база — пробовать можно: в папку сайта она не пишет.
+        $this->actingAs($admin)
+            ->postJson(route('admin.api.restore.store'), ['backup' => $backup->id(), 'files' => false, 'database' => true])
+            ->assertCreated();
+    }
+
     public function test_restore_needs_its_own_permission(): void
     {
         $backup = $this->backup(['database' => false, 'files' => 'uploads']);

@@ -6,11 +6,13 @@ use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Console\AboutCommand;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 use Nexor\Cms\Console\BackupCommand;
@@ -99,6 +101,7 @@ class NexorServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->registerMiddleware();
+        $this->registerProxies();
         $this->registerPublicFolderGuard();
         $this->registerMaintenanceMode();
         $this->registerLicenseGuard();
@@ -189,6 +192,27 @@ class NexorServiceProvider extends ServiceProvider
     protected function registerPublicFolderGuard(): void
     {
         $this->app['router']->prependMiddlewareToGroup('web', HidePublicFolder::class);
+    }
+
+    /**
+     * HTTPS за прокси: `NEXOR_TRUST_PROXIES` и `NEXOR_FORCE_HTTPS`.
+     *
+     * Настройки живут в `.env`, а не в `bootstrap/app.php` сайта: восстановление
+     * из копии `.env` по умолчанию не трогает, и правка не затирается.
+     */
+    protected function registerProxies(): void
+    {
+        $trust = config('nexor.proxy.trust');
+
+        if ($trust === true || $trust === '*' || $trust === 'true') {
+            TrustProxies::at('*');
+        } elseif (is_string($trust) && trim($trust) !== '' && ! in_array(strtolower(trim($trust)), ['false', '0', 'null'], true)) {
+            TrustProxies::at(array_values(array_filter(array_map('trim', explode(',', $trust)))));
+        }
+
+        if (filter_var(config('nexor.proxy.force_https'), FILTER_VALIDATE_BOOLEAN)) {
+            URL::forceScheme('https');
+        }
     }
 
     /**

@@ -26,7 +26,7 @@ class UpdatePlan
                 self::step('composer', $arguments),
                 self::step('artisan', ['migrate', '--force', '--no-ansi']),
                 self::step('artisan', ['nexor:permissions']),
-                self::step('artisan', ['config:clear']),
+                self::step('artisan', ['nexor:cache:refresh']),
                 self::step('artisan', ['view:clear']),
             ],
         ];
@@ -49,7 +49,7 @@ class UpdatePlan
         }
 
         $steps[] = self::step('artisan', ['nexor:permissions']);
-        $steps[] = self::step('artisan', ['config:clear']);
+        $steps[] = self::step('artisan', ['nexor:cache:refresh']);
 
         return [
             'title' => 'Установка модуля «'.$entry['name'].'»',

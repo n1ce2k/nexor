@@ -8,6 +8,7 @@ use Nexor\Cms\Enums\MenuVisibility;
 use Nexor\Cms\Models\Iblock;
 use Nexor\Cms\Models\Menu;
 use Nexor\Cms\Models\MenuItem;
+use Nexor\Cms\Models\Setting;
 use Nexor\Cms\Services\InfoBlockService;
 
 /**
@@ -70,16 +71,36 @@ class MenuResolver
      */
     public function cached(string $code): array
     {
-        // Кеш выключается конфигом: на разработке приятнее видеть правки сразу.
-        if (! config('nexor.menu.cache', true)) {
+        // Кеш выключается в «Кешировании» или конфигом: на разработке приятнее
+        // видеть правки сразу.
+        if (! self::cacheEnabled()) {
             return $this->build($code);
         }
 
         return RequestCache::store()->remember(
             self::cacheKey($code),
-            config('nexor.menu.ttl', self::TTL),
+            self::ttl(),
             fn () => $this->build($code),
         );
+    }
+
+    /**
+     * Включён ли кеш меню: настройка из панели важнее `NEXOR_MENU_CACHE`.
+     */
+    public static function cacheEnabled(): bool
+    {
+        $setting = Setting::get('cache.menu');
+
+        return $setting === null || $setting === ''
+            ? (bool) config('nexor.menu.cache', true)
+            : filter_var($setting, FILTER_VALIDATE_BOOLEAN);
+    }
+
+    public static function ttl(): int
+    {
+        $setting = Setting::get('cache.menu_ttl');
+
+        return (int) ($setting === null || $setting === '' ? config('nexor.menu.ttl', self::TTL) : $setting);
     }
 
     public static function cacheKey(string $code): string

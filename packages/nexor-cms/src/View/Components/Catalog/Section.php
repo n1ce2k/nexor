@@ -98,6 +98,11 @@ class Section extends Component
         ]);
     }
 
+    protected function cacheable(): bool
+    {
+        return true;
+    }
+
     protected function component(): string
     {
         return 'catalog.section';

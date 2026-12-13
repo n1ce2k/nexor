@@ -14,6 +14,7 @@ class UserSeeder extends Seeder
             ['email' => 'admin@nexor.local'],
             [
                 'name' => 'Администратор',
+                'login' => 'admin',
                 'password' => 'admin123',
                 'is_active' => true,
                 'is_super_admin' => true,

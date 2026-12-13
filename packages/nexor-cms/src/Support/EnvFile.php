@@ -2,6 +2,8 @@
 
 namespace Nexor\Cms\Support;
 
+use Nexor\Cms\Support\Performance\LaravelCache;
+
 /**
  * Правка `.env` приложения: одна строка, не трогая остальные.
  */
@@ -29,7 +31,16 @@ class EnvFile
             ? preg_replace($pattern, $line, $contents, 1)
             : rtrim($contents, "\r\n").$eol.$line.$eol;
 
-        return file_put_contents($path, $contents) !== false;
+        if (file_put_contents($path, $contents) === false) {
+            return false;
+        }
+
+        // Пока кеш конфигурации собран, сайт .env не читает — собираем заново.
+        if ($path === app()->environmentFilePath()) {
+            LaravelCache::refresh();
+        }
+
+        return true;
     }
 
     /**

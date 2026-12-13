@@ -91,6 +91,11 @@ class Element extends Component
         ]);
     }
 
+    protected function cacheable(): bool
+    {
+        return true;
+    }
+
     protected function component(): string
     {
         return 'catalog.element';

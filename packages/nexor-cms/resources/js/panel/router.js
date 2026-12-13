@@ -29,6 +29,7 @@ import RoleForm from './pages/roles/RoleForm.vue';
 import RoleIndex from './pages/roles/RoleIndex.vue';
 import SectionForm from './pages/sections/SectionForm.vue';
 import SectionIndex from './pages/sections/SectionIndex.vue';
+import CachePage from './pages/settings/CachePage.vue';
 import SiteSettings from './pages/settings/SiteSettings.vue';
 import PhpConsole from './pages/tools/PhpConsole.vue';
 import SqlConsole from './pages/tools/SqlConsole.vue';
@@ -78,6 +79,7 @@ const routes = [
     { path: '/site-settings', name: 'settings', component: SiteSettings, meta: { permission: 'settings.view' } },
     { path: '/logs', name: 'logs', component: LogsIndex, meta: { permission: 'logs.view' } },
     { path: '/profile', name: 'profile', component: ProfilePage },
+    { path: '/settings/cache', name: 'cache', component: CachePage, meta: { permission: 'cache.manage' } },
     { path: '/settings/backups', name: 'backups.index', component: BackupIndex, meta: { permission: 'backups.manage' } },
     { path: '/settings/restore', name: 'restore', component: RestorePage, meta: { permission: 'backups.restore' } },
     { path: '/modules', name: 'modules.index', component: ModuleIndex, meta: { permission: 'modules.view' } },

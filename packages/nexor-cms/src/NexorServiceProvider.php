@@ -5,6 +5,7 @@ namespace Nexor\Cms;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Console\AboutCommand;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Routing\Router;
@@ -17,6 +18,7 @@ use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 use Nexor\Cms\Console\BackupCommand;
 use Nexor\Cms\Console\BindLicenseCommand;
+use Nexor\Cms\Console\CacheRefreshCommand;
 use Nexor\Cms\Console\HtaccessCommand;
 use Nexor\Cms\Console\InstallCommand;
 use Nexor\Cms\Console\LicenseCommand;
@@ -43,6 +45,7 @@ use Nexor\Cms\Http\Middleware\EnsureUserModelIsReady;
 use Nexor\Cms\Http\Middleware\HidePublicFolder;
 use Nexor\Cms\Http\Middleware\InjectCookieCounters;
 use Nexor\Cms\Http\Middleware\InjectInlineEditor;
+use Nexor\Cms\Services\CachedInfoBlockService;
 use Nexor\Cms\Services\InfoBlockService;
 use Nexor\Cms\Support\Cookies;
 use Nexor\Cms\Support\CurrentPage;
@@ -50,6 +53,7 @@ use Nexor\Cms\Support\InlineBackground;
 use Nexor\Cms\Support\MailConfig;
 use Nexor\Cms\Support\Modules\ModuleManager;
 use Nexor\Cms\Support\Nexor;
+use Nexor\Cms\Support\Performance\ComponentCache;
 use Nexor\Cms\View\Components\News\Listing as NewsListing;
 use Throwable;
 
@@ -75,7 +79,8 @@ class NexorServiceProvider extends ServiceProvider
 
         // Ядро выборок для публичной части. Один экземпляр на запрос, чтобы
         // компоненты на одной странице не искали инфоблок по коду заново.
-        $this->app->singleton(InfoBlockService::class);
+        // С кешем выборок: пока он выключен в «Кешировании», работает как обычный.
+        $this->app->singleton(InfoBlockService::class, CachedInfoBlockService::class);
 
         // Открытая страница — одна на запрос. Не синглтон контейнера: между
         // запросами одного процесса (тесты, Octane) она обязана забываться.
@@ -102,6 +107,7 @@ class NexorServiceProvider extends ServiceProvider
     {
         $this->registerMiddleware();
         $this->registerProxies();
+        $this->registerComponentCache();
         $this->registerPublicFolderGuard();
         $this->registerMaintenanceMode();
         $this->registerLicenseGuard();
@@ -138,6 +144,7 @@ class NexorServiceProvider extends ServiceProvider
                 HtaccessCommand::class,
                 BackupCommand::class,
                 RestoreCommand::class,
+                CacheRefreshCommand::class,
             ]);
 
             $this->registerPublishing();
@@ -192,6 +199,15 @@ class NexorServiceProvider extends ServiceProvider
     protected function registerPublicFolderGuard(): void
     {
         $this->app['router']->prependMiddlewareToGroup('web', HidePublicFolder::class);
+    }
+
+    /**
+     * Любая запись в таблицы инфоблоков и каталога сбрасывает кеш компонентов —
+     * от панели, импорта, массового обновления или восстановления, всё равно.
+     */
+    protected function registerComponentCache(): void
+    {
+        $this->app['events']->listen(QueryExecuted::class, ComponentCache::watch(...));
     }
 
     /**

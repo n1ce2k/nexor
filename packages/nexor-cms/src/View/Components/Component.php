@@ -2,13 +2,17 @@
 
 namespace Nexor\Cms\View\Components;
 
+use Closure;
+use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\HtmlString;
 use Illuminate\View\Component as BaseComponent;
 use Illuminate\View\View;
 use Nexor\Cms\Exceptions\IblockUnavailable;
 use Nexor\Cms\Models\Iblock;
 use Nexor\Cms\Models\IblockSection;
 use Nexor\Cms\Services\InfoBlockService;
+use Nexor\Cms\Support\Performance\ComponentCache;
 use RuntimeException;
 
 /**
@@ -50,11 +54,60 @@ abstract class Component extends BaseComponent
      */
     public function resolveView()
     {
+        if (! $this->cacheable()) {
+            return $this->resolveTemplate();
+        }
+
+        // Выборка откладывается до вывода: атрибут `cache="…"` Blade отдаёт
+        // компоненту уже после resolveView, а время жизни кеша нужно знать
+        // до запросов к базе.
+        return function (array $data = []) {
+            $result = ComponentCache::within($this->cacheTtl(), fn () => $this->resolveTemplate());
+
+            if ($result instanceof Closure) {
+                $result = $result($data);
+            }
+
+            // Blade собрал данные компонента до выборки, а render() мог поменять
+            // публичные свойства (выбранное предложение у catalog.element) —
+            // в шаблон уходят свежие.
+            return $result instanceof ViewContract
+                ? new HtmlString($result->with(array_merge($data, $this->data()))->render())
+                : $result;
+        };
+    }
+
+    protected function resolveTemplate(): mixed
+    {
         try {
             return parent::resolveView();
         } catch (IblockUnavailable $exception) {
             return $this->unavailable($exception);
         }
+    }
+
+    /**
+     * Выбирает ли компонент данные инфоблоков — тогда у него есть атрибут
+     * `cache`: `cache="0"` — без кеша, `cache="600"` — своё время жизни в секундах.
+     */
+    protected function cacheable(): bool
+    {
+        return false;
+    }
+
+    /**
+     * Время жизни из атрибута `cache`; null — как в настройках «Кеширования».
+     * Сам атрибут из вёрстки убирается — в HTML ему делать нечего.
+     */
+    protected function cacheTtl(): ?int
+    {
+        $value = $this->attributes?->get('cache');
+
+        if ($this->attributes !== null) {
+            unset($this->attributes['cache']);
+        }
+
+        return is_numeric($value) ? max(0, (int) $value) : null;
     }
 
     protected function unavailable(IblockUnavailable $exception): View

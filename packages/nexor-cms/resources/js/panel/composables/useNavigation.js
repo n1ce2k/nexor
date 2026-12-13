@@ -133,6 +133,10 @@ export function useNavigation() {
             settings.push({ label: 'Обновления', icon: 'upload', to: { name: 'updates.index' } });
         }
 
+        if (session.can('cache.manage')) {
+            settings.push({ label: 'Кеширование', icon: 'layers', to: { name: 'cache' } });
+        }
+
         if (session.can('backups.manage')) {
             settings.push({ label: 'Резервное копирование', icon: 'save', to: { name: 'backups.index' } });
         }

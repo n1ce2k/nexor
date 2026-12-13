@@ -6,6 +6,7 @@ use Nexor\Cms\Http\Controllers\Api\ActivityLogController;
 use Nexor\Cms\Http\Controllers\Api\AgreementController;
 use Nexor\Cms\Http\Controllers\Api\BackupController;
 use Nexor\Cms\Http\Controllers\Api\BootstrapController;
+use Nexor\Cms\Http\Controllers\Api\CacheController;
 use Nexor\Cms\Http\Controllers\Api\CookieController;
 use Nexor\Cms\Http\Controllers\Api\DashboardController;
 use Nexor\Cms\Http\Controllers\Api\FeedbackFormController;
@@ -226,6 +227,17 @@ Route::prefix('tools')->name('tools.')->group(function (): void {
     Route::get('/', [ToolsController::class, 'state'])->name('state');
     Route::post('sql', [ToolsController::class, 'sql'])->name('sql');
     Route::post('php', [ToolsController::class, 'php'])->name('php');
+});
+
+/*
+ * Кеширование: сборка кеша Laravel пишет в bootstrap/cache — право отдельное.
+ */
+Route::middleware('nexor.permission:cache.manage')->name('cache.')->prefix('cache')->group(function (): void {
+    Route::get('/', [CacheController::class, 'index'])->name('index');
+    Route::post('laravel', [CacheController::class, 'laravel'])->name('laravel');
+    Route::post('clear', [CacheController::class, 'clear'])->name('clear');
+    Route::post('prune', [CacheController::class, 'prune'])->name('prune');
+    Route::put('settings', [CacheController::class, 'settings'])->name('settings');
 });
 
 /*

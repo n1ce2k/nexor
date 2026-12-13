@@ -11,6 +11,14 @@ abstract class TestCase extends BaseTestCase
 {
     protected function setUp(): void
     {
+        // С собранным кешем конфигурации Laravel не видит настроек phpunit.xml:
+        // тесты ушли бы в рабочую базу из .env, и RefreshDatabase стёр бы её.
+        // Проверка — до parent::setUp(), то есть до любого обращения к базе.
+        if (is_file(dirname(__DIR__).'/bootstrap/cache/config.php')) {
+            $this->fail('Собран кеш конфигурации (bootstrap/cache/config.php) — тесты ушли бы в рабочую базу. '
+                .'Выполните php artisan config:clear и запустите тесты снова.');
+        }
+
         parent::setUp();
 
         // Установка CMS ставит корневой .htaccess — в тестах он ложится во

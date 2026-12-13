@@ -4,6 +4,7 @@ namespace Nexor\Cms\Support\Backups;
 
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
+use Nexor\Cms\Support\Performance\LaravelCache;
 use RuntimeException;
 use Throwable;
 
@@ -122,6 +123,8 @@ class RestoreRunner
                 $this->restore->data['notes'][] = 'Не выполнено '.$command.': '.$exception->getMessage();
             }
         }
+
+        LaravelCache::refresh($this->restore->data['optimized'] ?? false);
 
         $this->restore->finish(Restore::DONE);
     }

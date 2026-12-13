@@ -3,6 +3,7 @@
 namespace Nexor\Cms\Support\Backups;
 
 use Illuminate\Support\Str;
+use Nexor\Cms\Support\Performance\LaravelCache;
 
 /**
  * Восстановление сайта из копии: что восстанавливаем и докуда дошли.
@@ -49,6 +50,8 @@ class Restore
             'phase' => 'extract',
             'backup' => $backup->id(),
             'backup_created_at' => $backup->data['created_at'],
+            // Был ли собран кеш Laravel: восстановление его сбросит и соберёт снова.
+            'optimized' => LaravelCache::isOptimized(),
             'options' => [
                 'files' => (bool) ($options['files'] ?? true),
                 'database' => (bool) ($options['database'] ?? true),

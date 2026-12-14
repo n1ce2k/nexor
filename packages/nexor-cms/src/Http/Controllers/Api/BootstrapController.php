@@ -58,8 +58,6 @@ class BootstrapController extends ApiController
             ])->values(),
             'pagination_templates' => PaginationTemplate::options(),
             'license' => [
-                'value' => Nexor::license()->value,
-                'label' => Nexor::license()->label(),
                 // Состояние ключа: панель показывает плашку, если он не в порядке.
                 'status' => $state['status'],
                 'number' => $state['number'],

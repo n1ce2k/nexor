@@ -14,7 +14,7 @@ export const useSession = defineStore('session', {
         iblocks: [],
         propertyTypes: [],
         paginationTemplates: [],
-        license: { value: 'lite', label: 'Lite' },
+        license: {},
         features: {},
         /** Переключатели модулей для формы инфоблока. */
         iblockSettings: [],

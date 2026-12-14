@@ -4,9 +4,6 @@ namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
-use Nexor\Cms\Enums\License;
-use Nexor\Cms\Models\Iblock;
-use Nexor\Cms\Models\IblockElement;
 use Nexor\Cms\Support\Modules\Module;
 use Nexor\Cms\Support\Nexor;
 use Nexor\Cms\Support\Permissions;
@@ -14,18 +11,17 @@ use Tests\Concerns\CreatesAdminUsers;
 use Tests\TestCase;
 
 /**
- * Лицензии, модули и функции по уровням.
+ * Модули и их функции. Редакция у CMS одна — функции зависят только от того,
+ * включён ли модуль.
  */
 class ModulesTest extends TestCase
 {
     use CreatesAdminUsers, RefreshDatabase;
 
-    protected function registerModule(License $license = License::Lite): Module
+    protected function registerModule(): Module
     {
-        $module = new class($license) extends Module
+        $module = new class extends Module
         {
-            public function __construct(private License $required) {}
-
             public function code(): string
             {
                 return 'demo';
@@ -36,16 +32,11 @@ class ModulesTest extends TestCase
                 return 'Демо';
             }
 
-            public function license(): License
-            {
-                return $this->required;
-            }
-
             public function features(): array
             {
                 return [
-                    'demo.basic' => ['label' => 'Базовое', 'license' => License::Lite],
-                    'demo.extra' => ['label' => 'Расширенное', 'license' => License::Standart],
+                    'demo.basic' => ['label' => 'Базовое'],
+                    'demo.extra' => ['label' => 'Расширенное'],
                 ];
             }
 
@@ -67,49 +58,16 @@ class ModulesTest extends TestCase
 
     // ---------------------------------------------------------------- лицензия
 
-    public function test_the_license_comes_from_the_environment(): void
-    {
-        config(['nexor.license' => 'standart']);
-
-        $this->assertSame(License::Standart, Nexor::license());
-    }
-
-    public function test_the_old_spelling_of_standart_still_works(): void
-    {
-        config(['nexor.license' => 'standard']);
-
-        $this->assertSame(License::Standart, Nexor::license());
-    }
-
-    public function test_a_typo_in_the_license_never_unlocks_anything(): void
-    {
-        config(['nexor.license' => 'prooo']);
-
-        $this->assertSame(License::Lite, Nexor::license());
-    }
-
-    public function test_a_higher_license_includes_the_lower_one(): void
-    {
-        $this->assertTrue(License::Pro->allows(License::Standart));
-        $this->assertTrue(License::Standart->allows(License::Standart));
-        $this->assertFalse(License::Lite->allows(License::Standart));
-    }
-
     // ----------------------------------------------------------------- функции
 
-    public function test_features_follow_the_license(): void
+    public function test_every_feature_is_available_without_a_key(): void
     {
         $this->registerModule();
 
-        config(['nexor.license' => 'lite']);
+        config(['nexor.license_key' => null]);
 
         $this->assertTrue(Nexor::feature('demo'));
         $this->assertTrue(Nexor::feature('demo.basic'));
-        $this->assertFalse(Nexor::feature('demo.extra'));
-        $this->assertFalse(Nexor::feature('catalog.offers'));
-
-        config(['nexor.license' => 'standart']);
-
         $this->assertTrue(Nexor::feature('demo.extra'));
         $this->assertTrue(Nexor::feature('catalog.offers'));
     }
@@ -117,16 +75,6 @@ class ModulesTest extends TestCase
     public function test_an_unknown_feature_is_never_available(): void
     {
         $this->assertFalse(Nexor::feature('nothing.here'));
-    }
-
-    public function test_a_module_above_the_license_is_off_with_all_its_features(): void
-    {
-        $this->registerModule(License::Pro);
-
-        config(['nexor.license' => 'standart']);
-
-        $this->assertFalse(Nexor::feature('demo'));
-        $this->assertFalse(Nexor::feature('demo.basic'));
     }
 
     public function test_a_switched_off_module_hides_its_features(): void
@@ -141,11 +89,13 @@ class ModulesTest extends TestCase
 
     public function test_the_feature_directive_hides_template_parts(): void
     {
-        config(['nexor.license' => 'lite']);
+        $this->registerModule();
 
-        $html = Blade::render("@feature('catalog.offers') есть @else нет @endfeature");
+        $this->assertStringContainsString('есть', Blade::render("@feature('demo.basic') есть @else нет @endfeature"));
 
-        $this->assertStringContainsString('нет', $html);
+        Nexor::modules()->setEnabled('demo', false);
+
+        $this->assertStringContainsString('нет', Blade::render("@feature('demo.basic') есть @else нет @endfeature"));
     }
 
     // --------------------------------------------------------------- настройки
@@ -164,21 +114,19 @@ class ModulesTest extends TestCase
 
     // ----------------------------------------------------------------- панель
 
-    public function test_the_modules_page_describes_the_license_and_the_modules(): void
+    public function test_the_modules_page_describes_the_modules(): void
     {
-        $this->registerModule(License::Pro);
-
-        config(['nexor.license' => 'standart']);
+        $this->registerModule();
 
         $response = $this->actingAs($this->adminWith(['modules.view']))
             ->getJson('/admin/api/modules')
             ->assertOk()
-            ->assertJsonPath('license.value', 'standart');
+            ->assertJsonMissingPath('license');
 
         $demo = collect($response->json('modules'))->firstWhere('code', 'demo');
 
-        $this->assertFalse($demo['is_licensed']);
-        $this->assertFalse($demo['is_active']);
+        $this->assertTrue($demo['is_active']);
+        $this->assertArrayNotHasKey('is_licensed', $demo);
         $this->assertContains('catalog.offers', array_column($response->json('features'), 'code'));
     }
 
@@ -205,16 +153,17 @@ class ModulesTest extends TestCase
 
     public function test_the_bootstrap_tells_the_panel_what_is_available(): void
     {
-        config(['nexor.license' => 'lite']);
+        $this->registerModule();
+        Nexor::modules()->setEnabled('demo', false);
 
         $features = $this->actingAs($this->superAdmin())
             ->getJson('/admin/api/bootstrap')
             ->assertOk()
-            ->assertJsonPath('license.value', 'lite')
             ->json('features');
 
         // В кодах функций есть точка, поэтому не через assertJsonPath.
-        $this->assertFalse($features['catalog.offers']);
+        $this->assertTrue($features['catalog.offers']);
+        $this->assertFalse($features['demo.basic']);
     }
 
     public function test_module_permissions_join_the_catalogue(): void
@@ -226,51 +175,4 @@ class ModulesTest extends TestCase
 
     // ---------------------------------------------------- торговые предложения
 
-    public function test_a_lite_catalog_gets_prices_but_no_offers(): void
-    {
-        config(['nexor.license' => 'lite']);
-
-        $iblock = Iblock::factory()->create(['code' => 'katalog']);
-
-        $this->actingAs($this->superAdmin())->putJson("/admin/api/iblocks/{$iblock->id}", [
-            'iblock_type_id' => $iblock->iblock_type_id,
-            'code' => $iblock->code,
-            'name' => $iblock->name,
-            'is_active' => '1',
-            'is_catalog' => '1',
-        ])->assertOk()->assertJsonPath('data.has_commerce', true)->assertJsonPath('data.has_offers', false);
-
-        $this->assertNull($iblock->refresh()->offers_iblock_id);
-
-        $keys = array_column($this->actingAs($this->superAdmin())
-            ->getJson("/admin/api/iblocks/{$iblock->id}/schema")
-            ->json('form_tabs'), 'key');
-
-        $this->assertContains('price', $keys);
-        $this->assertNotContains('offers', $keys);
-    }
-
-    public function test_offers_created_on_a_higher_license_stay_hidden_after_a_downgrade(): void
-    {
-        $iblock = Iblock::factory()->create(['code' => 'katalog']);
-
-        $this->actingAs($this->superAdmin())->putJson("/admin/api/iblocks/{$iblock->id}", [
-            'iblock_type_id' => $iblock->iblock_type_id,
-            'code' => $iblock->code,
-            'name' => $iblock->name,
-            'is_active' => '1',
-            'is_catalog' => '1',
-        ])->assertOk();
-
-        $product = IblockElement::factory()->for($iblock)->create();
-
-        config(['nexor.license' => 'lite']);
-
-        // Данные остаются, но на Lite ни вкладка, ни выборка их не видят.
-        $this->assertNotNull($iblock->refresh()->offers_iblock_id);
-
-        $this->actingAs($this->superAdmin())
-            ->getJson("/admin/api/iblocks/{$iblock->id}/elements/{$product->id}/offers")
-            ->assertNotFound();
-    }
 }

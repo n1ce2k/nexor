@@ -418,15 +418,6 @@ class IblockPageTest extends TestCase
         $this->get('/katalog-test/drugoy/'.$red->code)->assertNotFound();
     }
 
-    public function test_offers_are_hidden_below_standart(): void
-    {
-        $this->productWithOffers($this->pagedIblock());
-
-        config(['nexor.license' => 'lite']);
-
-        $this->get('/katalog-test/item-1/krasnyy')->assertNotFound();
-    }
-
     public function test_renaming_a_section_moves_the_whole_branch(): void
     {
         $iblock = $this->pagedIblock();

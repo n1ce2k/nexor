@@ -39,7 +39,7 @@ class UpdatesTest extends TestCase
 
         $codes = array_column($response->json('packages'), 'code');
 
-        $this->assertSame(['cms', 'shop', 'pagebuilder'], $codes);
+        $this->assertSame(['cms', 'shop', 'account', 'pagebuilder'], $codes);
         $this->assertTrue($response->json('packages.0.installed'));
         $this->assertNotNull($response->json('packages.0.version'));
     }

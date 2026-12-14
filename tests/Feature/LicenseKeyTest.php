@@ -72,23 +72,21 @@ class LicenseKeyTest extends TestCase
         $this->assertNull(LicenseKey::parse($key, $this->publicKey));
     }
 
-    public function test_the_edition_of_the_site_comes_from_the_key(): void
+    public function test_an_old_key_of_a_lower_edition_limits_nothing(): void
     {
+        // Редакция у CMS одна: ключ Standart, выданный раньше, — обычный ключ.
         $this->useKey(License::Standart);
 
-        $this->assertSame(License::Standart, Nexor::license());
         $this->assertSame(Licensing::OK, Licensing::status());
         $this->assertTrue(Nexor::feature('catalog.offers'));
     }
 
-    public function test_an_expired_key_drops_the_site_to_the_fallback(): void
+    public function test_an_expired_key_is_reported_but_closes_no_features(): void
     {
         $this->useKey(License::Pro, time() - 60);
-        config(['nexor.license' => 'lite']);
 
         $this->assertSame(Licensing::EXPIRED, Licensing::status());
-        $this->assertSame(License::Lite, Nexor::license());
-        $this->assertFalse(Nexor::feature('catalog.offers'));
+        $this->assertTrue(Nexor::feature('catalog.offers'));
     }
 
     public function test_a_broken_key_is_reported_separately_from_a_missing_one(): void

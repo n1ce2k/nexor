@@ -48,7 +48,7 @@ class BindLicenseCommand extends Command
         $this->components->twoColumnDetail('Установка', (string) Install::id());
 
         if ($key !== null) {
-            $this->components->twoColumnDetail('Ключ', $key->number().', '.$key->edition->label());
+            $this->components->twoColumnDetail('Ключ', $key->number());
         }
 
         if ($previous !== null && ! Host::same($previous, $host)) {

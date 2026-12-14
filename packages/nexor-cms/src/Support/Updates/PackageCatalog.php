@@ -5,7 +5,6 @@ namespace Nexor\Cms\Support\Updates;
 use Composer\InstalledVersions;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
-use Nexor\Cms\Enums\License;
 use Nexor\Cms\Support\Nexor;
 use Throwable;
 
@@ -23,7 +22,7 @@ class PackageCatalog
     public const CACHE_KEY = 'nexor.updates.versions';
 
     /**
-     * @return array<string, array{package: string, name: string, description: string, module: string|null, license: License, installer: string|null}>
+     * @return array<string, array{package: string, name: string, description: string, module: string|null, installer: string|null}>
      */
     public static function all(): array
     {
@@ -33,7 +32,6 @@ class PackageCatalog
                 'name' => 'NEXOR CMS',
                 'description' => 'Ядро: инфоблоки, роли, формы, панель управления.',
                 'module' => null,
-                'license' => License::Lite,
                 'installer' => null,
             ],
             'shop' => [
@@ -41,22 +39,27 @@ class PackageCatalog
                 'name' => 'Магазин',
                 'description' => 'Корзина, заказы, доставка и оплата, промокоды.',
                 'module' => 'shop',
-                'license' => License::Lite,
                 'installer' => 'nexor-shop:install',
+            ],
+            'account' => [
+                'package' => 'n1ce2k/nexor-account',
+                'name' => 'Личный кабинет',
+                'description' => 'Регистрация и вход на сайте, профиль, заказы покупателя.',
+                'module' => 'account',
+                'installer' => 'nexor-account:install',
             ],
             'pagebuilder' => [
                 'package' => 'n1ce2k/nexor-pagebuilder',
                 'name' => 'Конструктор страниц',
                 'description' => 'Блочная сборка детальных страниц и страниц сайта.',
                 'module' => 'pagebuilder',
-                'license' => License::Lite,
                 'installer' => 'nexor-pagebuilder:install',
             ],
         ];
     }
 
     /**
-     * @return array{package: string, name: string, description: string, module: string|null, license: License, installer: string|null}|null
+     * @return array{package: string, name: string, description: string, module: string|null, installer: string|null}|null
      */
     public static function find(string $code): ?array
     {
@@ -163,9 +166,6 @@ class PackageCatalog
             'name' => $entry['name'],
             'description' => $entry['description'],
             'module' => $entry['module'],
-            'license' => $entry['license']->value,
-            'license_label' => $entry['license']->label(),
-            'allowed' => Nexor::license()->allows($entry['license']),
             'installed' => $installed !== null,
             'version' => $installed,
             'branch' => self::isBranch($installed),

@@ -10,15 +10,14 @@ use Nexor\Cms\Support\License\Signature;
 /**
  * Лицензия сайта: разбор ключа и то, что из него следует.
  *
- * Редакцию даёт ключ. Значение `NEXOR_LICENSE` осталось только для разработки
- * и действует на рабочих адресах (`localhost`, `site.test`) — на настоящем
- * домене оно ни на что не влияет, иначе строкой в `.env` открывался бы любой
- * уровень. Окружение (`APP_ENV`) на лицензию не влияет вовсе: это тоже строка
- * в `.env`, и ей снималась бы вся проверка.
+ * Редакция у CMS одна — всё доступно всем. Ключ отвечает за домен: ключ,
+ * выданный на `site.ru`, на другом домене не действует. Что делать с чужим
+ * доменом, решает `nexor.license_guard` и middleware `EnsureLicensedHost` —
+ * здесь только состояние. Окружение (`APP_ENV`) на проверку не влияет: это
+ * строка в `.env`, и ей снималась бы вся защита.
  *
- * Кроме редакции ключ отвечает за домен: ключ, выданный на `site.ru`, на другом
- * домене не действует. Что делать с чужим доменом, решает `nexor.license_guard`
- * и middleware `EnsureLicensedHost` — здесь только состояние.
+ * Редакция в старых ключах (Lite, Standart) больше ничего не ограничивает —
+ * такие ключи действуют как обычные.
  */
 class Licensing
 {
@@ -75,15 +74,13 @@ class Licensing
         return self::$parsed;
     }
 
+    /**
+     * Редакция одна: всё доступно и с ключом, и без. Метод оставлен для модулей,
+     * которые спрашивают уровень лицензии.
+     */
     public static function edition(): License
     {
-        $key = self::key();
-
-        if ($key !== null && ! $key->isExpired()) {
-            return $key->edition;
-        }
-
-        return self::fallback();
+        return License::Pro;
     }
 
     /**
@@ -119,7 +116,7 @@ class Licensing
     /**
      * Что показать в панели.
      *
-     * @return array{status: string, edition: string, expires_at: string|null, number: string|null, host: string|null, current_host: string, install: string|null, message: string|null}
+     * @return array{status: string, expires_at: string|null, number: string|null, host: string|null, current_host: string, install: string|null, message: string|null}
      */
     public static function state(?string $host = null): array
     {
@@ -129,17 +126,15 @@ class Licensing
 
         return [
             'status' => $status,
-            'edition' => self::edition()->value,
-            'edition_label' => self::edition()->label(),
             'expires_at' => $key?->expiresAt ? date('c', $key->expiresAt) : null,
             'number' => $key?->number(),
             'host' => $key?->host,
             'current_host' => $host,
             'install' => Install::id(),
             'message' => match ($status) {
-                self::NONE => 'Лицензионный ключ не введён — доступна редакция '.self::fallback()->label().'.',
+                self::NONE => 'Лицензионный ключ не введён.',
                 self::INVALID => 'Лицензионный ключ не прошёл проверку. Проверьте, что он скопирован целиком.',
-                self::EXPIRED => 'Срок лицензии истёк — доступна редакция '.self::fallback()->label().'.',
+                self::EXPIRED => 'Срок лицензии истёк — нужен новый ключ.',
                 self::FOREIGN => 'Ключ выдан на домен '.($key?->host ?? '—').', а сайт открыт на '.$host.'.',
                 self::MOVED => 'Эта база привязана к сайту '.(Install::host() ?? '—').', а открыта на '.$host.'.',
                 default => null,
@@ -164,22 +159,6 @@ class Licensing
     public static function exempt(?string $host = null): bool
     {
         return Host::isLocal(Host::normalise($host ?? Host::current()));
-    }
-
-    /**
-     * Редакция без действующего ключа.
-     */
-    protected static function fallback(): License
-    {
-        $value = self::exempt()
-            ? strtolower(trim((string) config('nexor.license', 'lite')))
-            : 'lite';
-
-        return match ($value) {
-            'pro' => License::Pro,
-            'standart', 'standard' => License::Standart,
-            default => License::Lite,
-        };
     }
 
     /**

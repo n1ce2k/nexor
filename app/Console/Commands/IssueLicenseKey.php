@@ -18,7 +18,6 @@ use Throwable;
 class IssueLicenseKey extends Command
 {
     protected $signature = 'nexor:license:make
-                            {--edition=pro : Редакция: lite, standart или pro}
                             {--days= : Срок в днях; без него ключ бессрочный}
                             {--host= : Домен сайта; без него ключ подходит любому}
                             {--for= : Кому выдан — только для журнала выпуска}
@@ -28,14 +27,6 @@ class IssueLicenseKey extends Command
 
     public function handle(): int
     {
-        $edition = License::tryFrom(strtolower((string) $this->option('edition')));
-
-        if ($edition === null) {
-            $this->components->error('Редакция должна быть lite, standart или pro.');
-
-            return self::FAILURE;
-        }
-
         $path = $this->privateKeyPath();
 
         if (! is_file($path)) {
@@ -49,8 +40,9 @@ class IssueLicenseKey extends Command
         $expiresAt = $days === null ? null : time() + $days * 86400;
 
         try {
+            // Редакция у CMS одна; в формате ключа поле осталось — пишем Pro.
             $key = LicenseKey::issue(
-                $edition,
+                License::Pro,
                 $expiresAt,
                 (string) file_get_contents($path),
                 host: $this->option('host') ? (string) $this->option('host') : null,
@@ -70,7 +62,6 @@ class IssueLicenseKey extends Command
         }
 
         $this->newLine();
-        $this->components->twoColumnDetail('Редакция', $edition->label());
         $this->components->twoColumnDetail('Номер ключа', $key->number());
         $this->components->twoColumnDetail('Действует до', $expiresAt === null ? 'бессрочно' : date('d.m.Y', $expiresAt));
         $this->components->twoColumnDetail('Домен', $key->host ?? 'любой');

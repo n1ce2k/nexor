@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "41a1a42b40d6b41e2da9b3f3a1dbff0f",
+    "content-hash": "9a9daa02145d0b23e4e279a67f7f3446",
     "packages": [
         {
             "name": "brick/math",
@@ -2209,12 +2209,63 @@
             "time": "2026-09-02T12:39:56+00:00"
         },
         {
+            "name": "n1ce2k/nexor-account",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/nexor-account",
+                "reference": "3531835ce2eecb25645f2474013a463ddf0c108e"
+            },
+            "require": {
+                "n1ce2k/nexor-cms": "^0.4",
+                "php": "^8.3"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Nexor\\Account\\AccountServiceProvider"
+                    ]
+                },
+                "branch-alias": {
+                    "dev-main": "0.1.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Nexor\\Account\\": "src/"
+                }
+            },
+            "license": [
+                "proprietary"
+            ],
+            "authors": [
+                {
+                    "name": "n1ce",
+                    "email": "andrew.n1ce2k@gmail.com",
+                    "homepage": "https://github.com/n1ce2k"
+                }
+            ],
+            "description": "Модуль «Личный кабинет» для NEXOR CMS: регистрация и вход на сайте, профиль, заказы покупателя.",
+            "keywords": [
+                "account",
+                "cms",
+                "laravel",
+                "nexor",
+                "registration"
+            ],
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
             "name": "n1ce2k/nexor-cms",
             "version": "dev-main",
             "dist": {
                 "type": "path",
                 "url": "packages/nexor-cms",
-                "reference": "6ffe7629d17d8ff43a71f9e40d6ca890e8bbe16f"
+                "reference": "e3148eb1a12118f4a142b14568be09be8717b78f"
             },
             "require": {
                 "illuminate/auth": "^12.0|^13.0",
@@ -2239,7 +2290,7 @@
                     ]
                 },
                 "branch-alias": {
-                    "dev-main": "0.3.x-dev"
+                    "dev-main": "0.4.x-dev"
                 }
             },
             "autoload": {
@@ -2250,12 +2301,13 @@
                 }
             },
             "license": [
-                "MIT"
+                "proprietary"
             ],
             "authors": [
                 {
                     "name": "n1ce",
-                    "email": "andrew.n1ce2k@gmail.com"
+                    "email": "andrew.n1ce2k@gmail.com",
+                    "homepage": "https://github.com/n1ce2k"
                 }
             ],
             "description": "NEXOR CMS — админ-панель для Laravel с инфоблоками, свойствами произвольных типов и системой ролей.",
@@ -2277,11 +2329,11 @@
             "dist": {
                 "type": "path",
                 "url": "packages/nexor-pagebuilder",
-                "reference": "f2c22c86232cbb52035c4998ef046436cd0097cc"
+                "reference": "4943048a239f0b14e6e1abb18f759f44140f3058"
             },
             "require": {
                 "ext-dom": "*",
-                "n1ce2k/nexor-cms": "^0.3",
+                "n1ce2k/nexor-cms": "^0.3|^0.4",
                 "php": "^8.3"
             },
             "type": "library",
@@ -2292,7 +2344,7 @@
                     ]
                 },
                 "branch-alias": {
-                    "dev-main": "0.3.x-dev"
+                    "dev-main": "0.1.x-dev"
                 }
             },
             "autoload": {
@@ -2301,12 +2353,13 @@
                 }
             },
             "license": [
-                "MIT"
+                "proprietary"
             ],
             "authors": [
                 {
                     "name": "n1ce",
-                    "email": "andrew.n1ce2k@gmail.com"
+                    "email": "andrew.n1ce2k@gmail.com",
+                    "homepage": "https://github.com/n1ce2k"
                 }
             ],
             "description": "Модуль «Конструктор страниц» для NEXOR CMS: детальная страница элемента из блоков.",
@@ -2328,11 +2381,11 @@
             "dist": {
                 "type": "path",
                 "url": "packages/nexor-shop",
-                "reference": "c04cfbb4237a6686dffaa5f1b419a74e77f56aa4"
+                "reference": "40eb7b03857d251ec893304dd1c9936e20806ded"
             },
             "require": {
                 "livewire/livewire": "^4.4",
-                "n1ce2k/nexor-cms": "^0.3",
+                "n1ce2k/nexor-cms": "^0.3|^0.4",
                 "php": "^8.3"
             },
             "type": "library",
@@ -2343,7 +2396,7 @@
                     ]
                 },
                 "branch-alias": {
-                    "dev-main": "0.3.x-dev"
+                    "dev-main": "0.2.x-dev"
                 }
             },
             "autoload": {
@@ -2353,12 +2406,13 @@
                 }
             },
             "license": [
-                "MIT"
+                "proprietary"
             ],
             "authors": [
                 {
                     "name": "n1ce",
-                    "email": "andrew.n1ce2k@gmail.com"
+                    "email": "andrew.n1ce2k@gmail.com",
+                    "homepage": "https://github.com/n1ce2k"
                 }
             ],
             "description": "Модуль «Магазин» для NEXOR CMS: корзина Basic и Ultimate, промокоды, оформление и заказы.",
@@ -8935,6 +8989,7 @@
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
+        "n1ce2k/nexor-account": 20,
         "n1ce2k/nexor-cms": 20,
         "n1ce2k/nexor-pagebuilder": 20,
         "n1ce2k/nexor-shop": 20

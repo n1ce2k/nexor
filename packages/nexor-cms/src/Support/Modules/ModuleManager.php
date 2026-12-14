@@ -4,28 +4,26 @@ namespace Nexor\Cms\Support\Modules;
 
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
-use Nexor\Cms\Enums\License;
 use Nexor\Cms\Models\ModuleState;
-use Nexor\Cms\Support\Licensing;
 
 /**
- * Лицензия сайта, установленные модули и доступные функции.
+ * Установленные модули и доступные функции.
  *
- * Функция — это код вида `catalog.offers` или `shop.promocodes` с минимальным
- * уровнем лицензии. Код модуля (`shop`) — тоже функция: «модуль включён».
- * Всё, что прячется по лицензии, спрашивает только `allows()`.
+ * Функция — это код вида `catalog.offers` или `shop.promocodes`. Код модуля
+ * (`shop`) — тоже функция: «модуль включён». Функция модуля доступна, пока он
+ * включён; функции ядра — всегда. Спрашивать — через `allows()`.
  */
 class ModuleManager
 {
     /**
      * Функции самого ядра.
      *
-     * @return array<string, array{label: string, license: License}>
+     * @return array<string, array{label: string}>
      */
     public static function coreFeatures(): array
     {
         return [
-            'catalog.offers' => ['label' => 'Торговые предложения', 'license' => License::Standart],
+            'catalog.offers' => ['label' => 'Торговые предложения'],
         ];
     }
 
@@ -54,24 +52,11 @@ class ModuleManager
     }
 
     /**
-     * Уровень лицензии: его задаёт ключ сайта.
-     *
-     * Всё, что про разбор ключа и запасной уровень, живёт в Licensing —
-     * здесь остаётся только вопрос «что нам доступно».
-     */
-    public function license(): License
-    {
-        return Licensing::edition();
-    }
-
-    /**
-     * Модуль установлен, включён на сайте и покрыт лицензией.
+     * Модуль установлен и включён на сайте.
      */
     public function enabled(string $code): bool
     {
-        $module = $this->find($code);
-
-        if (! $module || ! $this->license()->allows($module->license())) {
+        if (! $this->find($code)) {
             return false;
         }
 
@@ -79,7 +64,7 @@ class ModuleManager
     }
 
     /**
-     * Включён ли модуль на сайте — без оглядки на лицензию.
+     * Включён ли модуль переключателем на странице «Модули».
      */
     public function switchedOn(string $code): bool
     {
@@ -130,7 +115,7 @@ class ModuleManager
     /**
      * Все функции: ядра и модулей.
      *
-     * @return array<string, array{label: string, license: License, module: string|null}>
+     * @return array<string, array{label: string, module: string|null}>
      */
     public function features(): array
     {
@@ -160,7 +145,7 @@ class ModuleManager
 
         $feature = $this->features()[$code] ?? null;
 
-        if (! $feature || ! $this->license()->allows($feature['license'])) {
+        if (! $feature) {
             return false;
         }
 

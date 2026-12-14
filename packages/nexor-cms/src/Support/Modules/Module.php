@@ -2,7 +2,6 @@
 
 namespace Nexor\Cms\Support\Modules;
 
-use Nexor\Cms\Enums\License;
 use Nexor\Cms\Models\Iblock;
 use Nexor\Cms\Models\IblockElement;
 
@@ -35,19 +34,9 @@ abstract class Module
     }
 
     /**
-     * С какого уровня лицензии модуль вообще работает.
-     */
-    public function license(): License
-    {
-        return License::Lite;
-    }
-
-    /**
-     * Функции модуля со своими уровнями лицензии.
+     * Функции модуля: код => название. Функция доступна, пока включён модуль.
      *
-     * Функция доступна, только если включён сам модуль и лицензия её покрывает.
-     *
-     * @return array<string, array{label: string, license: License}>
+     * @return array<string, array{label: string}>
      */
     public function features(): array
     {

@@ -11,7 +11,6 @@ use Nexor\Shop\Enums\OrderStatus;
 use Nexor\Shop\Models\DeliveryMethod;
 use Nexor\Shop\Models\Order;
 use Nexor\Shop\Models\OrderField;
-use Nexor\Shop\Models\Promocode;
 use Nexor\Shop\Support\Delivery\Deliveries;
 use Nexor\Shop\Support\Shop;
 use Tests\Concerns\BuildsShop;
@@ -27,10 +26,8 @@ class ShopPanelApiTest extends TestCase
 
     // ---------------------------------------------------------------- корзина
 
-    public function test_the_cart_settings_describe_what_the_license_allows(): void
+    public function test_the_cart_settings_offer_both_editions(): void
     {
-        config(['nexor.license' => 'lite']);
-
         $response = $this->actingAs($this->adminWith(['shop.cart.view']))
             ->getJson('/admin/api/shop/settings')
             ->assertOk()
@@ -39,19 +36,7 @@ class ShopPanelApiTest extends TestCase
         $editions = collect($response->json('editions'))->keyBy('value');
 
         $this->assertTrue($editions['basic']['available']);
-        $this->assertFalse($editions['ultimate']['available']);
-    }
-
-    public function test_ultimate_cannot_be_saved_on_lite(): void
-    {
-        config(['nexor.license' => 'lite']);
-
-        $this->actingAs($this->adminWith(['shop.cart.update']))
-            ->putJson('/admin/api/shop/settings', [
-                'edition' => 'ultimate',
-                'display' => 'page',
-                'currency' => 'RUB',
-            ])->assertStatus(422)->assertJsonValidationErrors('edition');
+        $this->assertTrue($editions['ultimate']['available']);
     }
 
     public function test_settings_save_the_currency_with_its_rates(): void
@@ -137,21 +122,6 @@ class ShopPanelApiTest extends TestCase
         $this->assertSame(OrderStatus::Completed, $order->refresh()->status);
     }
 
-    public function test_a_lite_order_has_no_delivery_or_payment(): void
-    {
-        config(['nexor.license' => 'lite']);
-
-        $order = Order::factory()->create(['delivery_name' => 'Курьер', 'payment_name' => 'Картой']);
-
-        $data = $this->actingAs($this->adminWith(['shop.orders.view']))
-            ->getJson("/admin/api/shop/orders/{$order->id}")
-            ->assertOk()
-            ->json('data');
-
-        $this->assertArrayNotHasKey('delivery', $data);
-        $this->assertArrayNotHasKey('payment', $data);
-    }
-
     // --------------------------------------------------------------- промокоды
 
     public function test_a_promocode_is_created_in_upper_case(): void
@@ -186,15 +156,6 @@ class ShopPanelApiTest extends TestCase
                 'value' => 10,
                 'scope' => 'sections',
             ])->assertStatus(422)->assertJsonValidationErrors('section_ids');
-    }
-
-    public function test_promocodes_are_closed_on_lite(): void
-    {
-        config(['nexor.license' => 'lite']);
-
-        Promocode::factory()->create();
-
-        $this->actingAs($this->superAdmin())->getJson('/admin/api/shop/promocodes')->assertNotFound();
     }
 
     // ------------------------------------------------------- доставка и оплата
@@ -281,13 +242,6 @@ class ShopPanelApiTest extends TestCase
         // 1000 + 10% = 1100, плюс 50 — и вверх до десятки.
         $this->assertSame(1150.0, Deliveries::applyRules(1000, $rules));
         $this->assertSame(1000.0, Deliveries::applyRules(1000, ['round' => 'none']));
-    }
-
-    public function test_delivery_methods_are_closed_on_lite(): void
-    {
-        config(['nexor.license' => 'lite']);
-
-        $this->actingAs($this->superAdmin())->getJson('/admin/api/shop/delivery-methods')->assertNotFound();
     }
 
     public function test_the_shop_adds_its_permissions_to_the_catalogue(): void

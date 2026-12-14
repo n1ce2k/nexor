@@ -40,20 +40,6 @@ class LicenseGuardTest extends TestCase
         $this->assertFalse(Licensing::exempt('vasya.ru'));
     }
 
-    public function test_the_edition_from_env_works_only_on_a_local_address(): void
-    {
-        $this->app->detectEnvironment(fn () => 'local');
-        config(['nexor.license' => 'pro', 'nexor.license_key' => null]);
-        Licensing::flush();
-
-        // В тестах запроса нет, домен берётся из APP_URL — как в консоли.
-        config(['app.url' => 'http://vasya.ru']);
-        $this->assertSame(License::Lite, Licensing::edition());
-
-        config(['app.url' => 'http://shop.test']);
-        $this->assertSame(License::Pro, Licensing::edition());
-    }
-
     public function test_the_issuer_cannot_be_replaced_from_config(): void
     {
         // Ключ подписан своей парой, а сайт верит только зашитому издателю.

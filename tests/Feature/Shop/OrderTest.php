@@ -202,13 +202,4 @@ class OrderTest extends TestCase
     {
         $this->get('/checkout')->assertNotFound();
     }
-
-    public function test_checkout_does_not_exist_on_lite(): void
-    {
-        $this->ultimate();
-
-        config(['nexor.license' => 'lite']);
-
-        $this->get('/checkout')->assertNotFound();
-    }
 }

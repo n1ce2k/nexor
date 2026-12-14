@@ -1,3 +1,4 @@
+@source '../../packages/nexor-account/resources/views';
 @import 'tailwindcss';
 
 @source '../views';

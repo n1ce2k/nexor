@@ -109,7 +109,7 @@ class InstallCommandTest extends TestCase
             ->expectsQuestion('Лицензионный ключ', 'nxr-opechatka')
             ->expectsOutputToContain('Ключ не прошёл проверку')
             ->expectsQuestion('Лицензионный ключ', $key)
-            ->expectsOutputToContain('Лицензия: Pro')
+            ->expectsOutputToContain('Лицензия: ключ')
             ->expectsQuestion('E-mail супер-администратора', '')
             ->assertSuccessful();
 

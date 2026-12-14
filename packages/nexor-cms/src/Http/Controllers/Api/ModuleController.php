@@ -4,29 +4,24 @@ namespace Nexor\Cms\Http\Controllers\Api;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Nexor\Cms\Enums\License;
 use Nexor\Cms\Support\ActivityLogger;
 use Nexor\Cms\Support\Modules\Module;
 use Nexor\Cms\Support\Nexor;
 use Nexor\Cms\Support\Permissions;
 
 /**
- * Страница «Модули»: лицензия сайта, функции по уровням и установленные модули.
+ * Страница «Модули»: установленные модули и их функции.
  */
 class ModuleController extends ApiController
 {
     public function index(): JsonResponse
     {
         $manager = Nexor::modules();
-        $license = $manager->license();
 
         return response()->json([
-            'license' => ['value' => $license->value, 'label' => $license->label(), 'rank' => $license->rank()],
-            'licenses' => License::options(),
             'features' => collect($manager->features())->map(fn (array $feature, string $code) => [
                 'code' => $code,
                 'label' => $feature['label'],
-                'license' => $feature['license']->value,
                 'module' => $feature['module'],
                 'allowed' => $manager->allows($code),
             ])->values(),
@@ -68,8 +63,6 @@ class ModuleController extends ApiController
             'name' => $module->name(),
             'description' => $module->description(),
             'version' => $module->version(),
-            'license' => ['value' => $module->license()->value, 'label' => $module->license()->label()],
-            'is_licensed' => $manager->license()->allows($module->license()),
             'is_enabled' => $manager->switchedOn($module->code()),
             'is_active' => $manager->enabled($module->code()),
         ];

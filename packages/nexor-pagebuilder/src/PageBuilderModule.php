@@ -4,7 +4,6 @@ namespace Nexor\PageBuilder;
 
 use Closure;
 use Illuminate\Validation\ValidationException;
-use Nexor\Cms\Enums\License;
 use Nexor\Cms\Models\Iblock;
 use Nexor\Cms\Models\IblockElement;
 use Nexor\Cms\Support\Modules\Module;
@@ -18,7 +17,7 @@ use Nexor\PageBuilder\Support\LayoutDocument;
  */
 class PageBuilderModule extends Module
 {
-    public const VERSION = '0.1.6';
+    public const VERSION = '0.1.7';
 
     public function code(): string
     {
@@ -40,15 +39,10 @@ class PageBuilderModule extends Module
         return self::VERSION;
     }
 
-    public function license(): License
-    {
-        return License::Lite;
-    }
-
     public function features(): array
     {
         return [
-            'pagebuilder.detail' => ['label' => 'Конструктор детальной страницы', 'license' => License::Lite],
+            'pagebuilder.detail' => ['label' => 'Конструктор детальной страницы'],
         ];
     }
 

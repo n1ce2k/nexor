@@ -205,13 +205,13 @@ class InstallCommand extends Command
     /**
      * Лицензионный ключ сайта — без него установка не идёт.
      *
-     * Ключ проверяется на месте: в нём подписаны редакция и срок. Проверка
+     * Ключ проверяется на месте: в нём подписаны домен и срок. Проверка
      * стоит первым шагом, чтобы отказ не оставлял сайт наполовину настроенным.
      */
     protected function requireLicense(): bool
     {
         if (Licensing::status() === Licensing::OK) {
-            $this->components->task('Лицензия: '.Licensing::edition()->label(), fn () => true);
+            $this->components->task('Лицензия', fn () => true);
 
             return true;
         }
@@ -268,7 +268,7 @@ class InstallCommand extends Command
         config(['nexor.license_key' => $key->key]);
         Licensing::flush();
 
-        $this->components->task('Лицензия: '.$key->edition->label().', ключ '.$key->number(), fn () => true);
+        $this->components->task('Лицензия: ключ '.$key->number(), fn () => true);
 
         return true;
     }

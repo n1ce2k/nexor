@@ -24,9 +24,6 @@ const ui = useUi();
 const { task, starting, running, start, adopt } = useComposerTask();
 
 const loading = ref(true);
-const license = ref(null);
-const licenses = ref([]);
-const features = ref([]);
 const modules = ref([]);
 const busy = ref(null);
 
@@ -44,23 +41,6 @@ const tabs = computed(() => [
     { key: 'installed', label: `Установленные (${modules.value.length})` },
     ...(canInstall.value ? [{ key: 'available', label: `Доступные модули (${available.value.length})` }] : []),
 ]);
-
-const rankOf = (value) => licenses.value.find((item) => item.value === value)?.rank ?? 0;
-
-const labelOf = (value) => licenses.value.find((item) => item.value === value)?.label ?? value;
-
-/** Функции ядра отдельно, функции модулей — под своим модулем. */
-const featureGroups = computed(() => {
-    const groups = [{ key: null, label: 'Ядро', items: [] }];
-
-    modules.value.forEach((module) => groups.push({ key: module.code, label: module.name, items: [] }));
-
-    features.value.forEach((feature) => {
-        groups.find((group) => group.key === feature.module)?.items.push(feature);
-    });
-
-    return groups.filter((group) => group.items.length);
-});
 
 async function loadCatalog() {
     if (! canInstall.value) {
@@ -89,9 +69,6 @@ async function load() {
     try {
         const data = await api.get('modules');
 
-        license.value = data.license;
-        licenses.value = data.licenses;
-        features.value = data.features;
         modules.value = data.modules;
     } catch (error) {
         ui.notifyError(error);
@@ -127,11 +104,7 @@ onMounted(() => {
 
         <NTabs v-if="tabs.length > 1" v-model="tab" :tabs="tabs" />
 
-        <template v-if="!loading && license">
-            <div class="hidden licencesTitle" v-show="tab === 'installed'">
-                Лицензия: {{ license.label }}
-            </div>
-
+        <template v-if="!loading">
 
             <NCard v-show="tab === 'installed'" title="Установленные модули" :padding="false">
                 <NEmpty v-if="!modules.length" icon="puzzle" title="Модулей пока нет"
@@ -145,13 +118,8 @@ onMounted(() => {
                                 <code class="rounded bg-[var(--surface-muted)] px-1.5 py-0.5 font-mono text-xs font-normal text-[var(--text-muted)]">
                                     {{ module.code }} · {{ module.version }}
                                 </code>
-                                <NBadge style="display:none" color="violet">{{ module.license.label }}</NBadge>
                             </p>
                             <p v-if="module.description" class="mt-1 text-sm text-[var(--text-muted)]">{{ module.description }}</p>
-                            <p v-if="!module.is_licensed" class="mt-1 flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400">
-                                <NIcon name="lock" size="size-3.5" />
-                                Не входит в лицензию {{ license.label }} - данные модуля сохранены, но он не работает.
-                            </p>
                         </div>
 
 
@@ -162,7 +130,7 @@ onMounted(() => {
                         </NBadge>
 
                         <NToggle :model-value="module.is_enabled"
-                                 :disabled="!canUpdate || !module.is_licensed || busy === module.code"
+                                 :disabled="!canUpdate || busy === module.code"
                                  @update:model-value="toggle(module, $event)" />
                     </li>
                 </ul>
@@ -184,14 +152,10 @@ onMounted(() => {
                                     <NBadge v-if="item.latest" color="gray">{{ item.latest }}</NBadge>
                                 </p>
                                 <p class="mt-1 text-sm text-[var(--text-muted)]">{{ item.description }}</p>
-                                <p v-if="!item.allowed" class="mt-1 flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400">
-                                    <NIcon name="lock" size="size-3.5" />
-                                    Входит в редакцию {{ item.license_label }} и выше.
-                                </p>
                             </div>
 
                             <NButton size="sm" icon="plus"
-                                     :disabled="!item.allowed || !updates?.enabled || !updates?.availability?.ok || starting || running"
+                                     :disabled="!updates?.enabled || !updates?.availability?.ok || starting || running"
                                      @click="install(item)">
                                 Установить
                             </NButton>
@@ -207,46 +171,6 @@ onMounted(() => {
                 <TaskOutput :task="task" />
             </template>
 
-            <NCard title="Что входит в уровни (шпаргалка)" :padding="false" style="display:none;">
-                <div class="overflow-x-auto">
-                    <table class="w-full text-sm">
-                        <thead class="bg-[var(--surface-muted)] text-left text-xs text-[var(--text-muted)]">
-                            <tr>
-                                <th class="px-5 py-2 font-medium"></th>
-                                <th v-for="item in licenses" :key="item.value"
-                                    :class="['w-28 px-3 py-2 text-center font-medium', item.value === license.value && 'text-brand-600']">
-                                    {{ item.label }}
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <template v-for="group in featureGroups" :key="group.label">
-                                <tr class="border-t border-[var(--surface-border)]">
-                                    <td :colspan="licenses.length + 1"
-                                        class="px-5 pt-3 pb-1 text-xs font-semibold tracking-wide text-[var(--text-muted)] uppercase">
-                                        {{ group.label }}
-                                    </td>
-                                </tr>
-                                <tr v-for="feature in group.items" :key="feature.code">
-                                    <td class="px-5 py-2 text-[var(--text-strong)]">
-                                        {{ feature.label }}
-                                        <span class="ml-1 font-mono text-xs text-[var(--text-faint)]">{{ feature.code }}</span>
-                                    </td>
-                                    <td v-for="item in licenses" :key="item.value" class="px-3 py-2 text-center">
-                                        <NIcon v-if="item.rank >= rankOf(feature.license)" name="check"
-                                               :size="['mx-auto size-4', item.value === license.value ? 'text-emerald-600' : 'text-[var(--text-muted)]'].join(' ')" />
-                                        <span v-else class="text-[var(--text-faint)]">—</span>
-                                    </td>
-                                </tr>
-                            </template>
-                        </tbody>
-                    </table>
-                </div>
-
-                <template #footer>
-
-                </template>
-            </NCard>
         </template>
     </div>
 </template>

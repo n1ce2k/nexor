@@ -13,7 +13,7 @@
     ],
     "require": {
         "php": "^8.3",
-        "n1ce2k/nexor-cms": "^0.3",
+        "n1ce2k/nexor-cms": "^0.3|^0.4",
         "livewire/livewire": "^4.4"
     },
     "autoload": {

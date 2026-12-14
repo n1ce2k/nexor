@@ -1,0 +1,38 @@
+{
+    "name": "n1ce2k/nexor-account",
+    "description": "Модуль «Личный кабинет» для NEXOR CMS: регистрация и вход на сайте, профиль, заказы покупателя.",
+    "type": "library",
+    "license": "proprietary",
+    "keywords": ["laravel", "cms", "account", "registration", "nexor"],
+    "authors": [
+        {
+            "name": "n1ce",
+            "email": "andrew.n1ce2k@gmail.com",
+            "homepage": "https://github.com/n1ce2k"
+        }
+    ],
+    "require": {
+        "php": "^8.3",
+        "n1ce2k/nexor-cms": "^0.4"
+    },
+    "autoload": {
+        "psr-4": {
+            "Nexor\\Account\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Nexor\\Account\\AccountServiceProvider"
+            ]
+        },
+        "branch-alias": {
+            "dev-main": "0.1.x-dev"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

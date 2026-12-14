@@ -12,6 +12,7 @@
         "php": "^8.3",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
+        "n1ce2k/nexor-account": "@dev",
         "n1ce2k/nexor-cms": "@dev",
         "n1ce2k/nexor-pagebuilder": "@dev",
         "n1ce2k/nexor-shop": "@dev"
@@ -91,6 +92,13 @@
     "minimum-stability": "stable",
     "prefer-stable": true,
     "repositories": [
+        {
+            "type": "path",
+            "url": "packages/nexor-account",
+            "options": {
+                "symlink": true
+            }
+        },
         {
             "type": "path",
             "url": "packages/nexor-cms",

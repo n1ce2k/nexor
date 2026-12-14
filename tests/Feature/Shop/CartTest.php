@@ -11,7 +11,6 @@ use Nexor\Cms\Models\CatalogProduct;
 use Nexor\Cms\Models\IblockElement;
 use Nexor\Cms\Support\CurrentPage;
 use Nexor\Cms\Support\Nexor;
-use Nexor\Shop\Enums\CartEdition;
 use Nexor\Shop\Livewire\AddToCart;
 use Nexor\Shop\Livewire\CartPage;
 use Nexor\Shop\Support\Cart;
@@ -150,15 +149,6 @@ class CartTest extends TestCase
         $cart->add($product->id, 1.2);
 
         $this->assertSame(1.5, $cart->quantity($product->id));
-    }
-
-    public function test_a_lite_site_works_as_basic_even_if_ultimate_was_chosen(): void
-    {
-        $this->shopSettings(['edition' => 'ultimate']);
-
-        config(['nexor.license' => 'lite']);
-
-        $this->assertSame(CartEdition::Basic, Shop::edition());
     }
 
     // ---------------------------------------------------------------- валюта

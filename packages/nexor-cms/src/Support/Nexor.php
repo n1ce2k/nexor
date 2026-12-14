@@ -4,7 +4,6 @@ namespace Nexor\Cms\Support;
 
 use Illuminate\Database\Eloquent\Model;
 use Nexor\Cms\Contracts\NexorUser;
-use Nexor\Cms\Enums\License;
 use Nexor\Cms\Enums\PropertyType;
 use Nexor\Cms\Support\Modules\ModuleManager;
 
@@ -22,7 +21,7 @@ class Nexor
      * The release is the git tag; this constant is what the running code can
      * print — in the panel, in a bug report, in an upgrade check.
      */
-    public const VERSION = '0.3.38';
+    public const VERSION = '0.4.0';
 
     /** Автор CMS — подпись в панели и в `php artisan about`. */
     public const AUTHOR = 'n1ce';
@@ -48,16 +47,11 @@ class Nexor
     }
 
     /**
-     * Модули, лицензия и функции сайта.
+     * Модули и функции сайта.
      */
     public static function modules(): ModuleManager
     {
         return app(ModuleManager::class);
-    }
-
-    public static function license(): License
-    {
-        return self::modules()->license();
     }
 
     /**

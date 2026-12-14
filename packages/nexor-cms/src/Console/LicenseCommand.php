@@ -56,7 +56,7 @@ class LicenseCommand extends Command
         config(['nexor.license_key' => $parsed->key]);
         Licensing::flush();
 
-        $this->components->info('Лицензия '.$parsed->edition->label().' записана, номер ключа '.$parsed->number().'.');
+        $this->components->info('Лицензия записана, номер ключа '.$parsed->number().'.');
         $this->line('  Если включён кеш конфигурации, обновите его: <fg=cyan>php artisan config:cache</>');
 
         return self::SUCCESS;
@@ -66,7 +66,6 @@ class LicenseCommand extends Command
     {
         $state = Licensing::state();
 
-        $this->components->twoColumnDetail('Редакция', $state['edition_label']);
         $this->components->twoColumnDetail('Состояние', match ($state['status']) {
             Licensing::OK => '<fg=green>ключ в порядке</>',
             Licensing::NONE => '<fg=yellow>ключа нет</>',

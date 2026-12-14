@@ -69,7 +69,6 @@ trait BuildsShop
 
     protected function ultimate(): void
     {
-        config(['nexor.license' => 'pro']);
 
         $this->shopSettings(['edition' => 'ultimate']);
     }

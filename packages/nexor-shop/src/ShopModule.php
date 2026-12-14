@@ -2,7 +2,6 @@
 
 namespace Nexor\Shop;
 
-use Nexor\Cms\Enums\License;
 use Nexor\Cms\Support\Modules\Module;
 
 /**
@@ -10,7 +9,7 @@ use Nexor\Cms\Support\Modules\Module;
  */
 class ShopModule extends Module
 {
-    public const VERSION = '0.2.17';
+    public const VERSION = '0.2.18';
 
     public function code(): string
     {
@@ -32,18 +31,13 @@ class ShopModule extends Module
         return self::VERSION;
     }
 
-    public function license(): License
-    {
-        return License::Lite;
-    }
-
     public function features(): array
     {
         return [
-            'shop.cart.basic' => ['label' => 'Корзина Basic: цена без остатков, форма заказа в корзине', 'license' => License::Lite],
-            'shop.cart.ultimate' => ['label' => 'Корзина Ultimate: учёт остатков', 'license' => License::Standart],
-            'shop.promocodes' => ['label' => 'Промокоды', 'license' => License::Standart],
-            'shop.checkout' => ['label' => 'Оформление заказа: доставка и оплата', 'license' => License::Standart],
+            'shop.cart.basic' => ['label' => 'Корзина Basic: цена без остатков, форма заказа в корзине'],
+            'shop.cart.ultimate' => ['label' => 'Корзина Ultimate: учёт остатков'],
+            'shop.promocodes' => ['label' => 'Промокоды'],
+            'shop.checkout' => ['label' => 'Оформление заказа: доставка и оплата'],
         ];
     }
 

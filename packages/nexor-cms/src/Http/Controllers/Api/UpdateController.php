@@ -95,10 +95,6 @@ class UpdateController extends ApiController
             return $this->refuse('Модуль «'.$entry['name'].'» уже установлен.');
         }
 
-        if (! Nexor::license()->allows($entry['license'])) {
-            return $this->refuse('Модуль «'.$entry['name'].'» доступен с редакции '.$entry['license']->label().'.');
-        }
-
         return $this->run(UpdatePlan::install($entry), 'install', $entry['package']);
     }
 

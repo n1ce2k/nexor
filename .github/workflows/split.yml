@@ -1,7 +1,7 @@
 # Разносит пакеты монорепо по отдельным репозиториям — только из них их
 # умеют ставить Composer и Packagist (composer.json должен лежать в корне).
 #
-#   push в main  → ветка main в n1ce2k/nexor-cms, n1ce2k/nexor-shop и n1ce2k/nexor-pagebuilder
+#   push в main  → ветка main в n1ce2k/nexor-cms, n1ce2k/nexor-shop, n1ce2k/nexor-pagebuilder и n1ce2k/nexor-account
 #   тег v0.3.5   → каждое зеркало получает СВОЙ тег из константы VERSION своего пакета
 #   Run workflow → то же самое без тега монорепо: чинит пропущенный релиз пакета
 #
@@ -42,6 +42,9 @@ jobs:
           - path: packages/nexor-pagebuilder
             repository: nexor-pagebuilder
             version_file: packages/nexor-pagebuilder/src/PageBuilderModule.php
+          - path: packages/nexor-account
+            repository: nexor-account
+            version_file: packages/nexor-account/src/AccountModule.php
 
     steps:
       - uses: actions/checkout@v4

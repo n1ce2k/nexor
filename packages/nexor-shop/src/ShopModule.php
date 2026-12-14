@@ -2,6 +2,7 @@
 
 namespace Nexor\Shop;
 
+use Nexor\Cms\Enums\License;
 use Nexor\Cms\Support\Modules\Module;
 
 /**
@@ -9,7 +10,7 @@ use Nexor\Cms\Support\Modules\Module;
  */
 class ShopModule extends Module
 {
-    public const VERSION = '0.2.18';
+    public const VERSION = '0.2.19';
 
     public function code(): string
     {
@@ -31,13 +32,17 @@ class ShopModule extends Module
         return self::VERSION;
     }
 
+    /**
+     * Ключ `license` ядру 0.4 не нужен — редакция одна. Он оставлен для ядра
+     * 0.3: оно читает его у каждой функции и без него падает.
+     */
     public function features(): array
     {
         return [
-            'shop.cart.basic' => ['label' => 'Корзина Basic: цена без остатков, форма заказа в корзине'],
-            'shop.cart.ultimate' => ['label' => 'Корзина Ultimate: учёт остатков'],
-            'shop.promocodes' => ['label' => 'Промокоды'],
-            'shop.checkout' => ['label' => 'Оформление заказа: доставка и оплата'],
+            'shop.cart.basic' => ['label' => 'Корзина Basic: цена без остатков, форма заказа в корзине', 'license' => License::Lite],
+            'shop.cart.ultimate' => ['label' => 'Корзина Ultimate: учёт остатков', 'license' => License::Lite],
+            'shop.promocodes' => ['label' => 'Промокоды', 'license' => License::Lite],
+            'shop.checkout' => ['label' => 'Оформление заказа: доставка и оплата', 'license' => License::Lite],
         ];
     }
 

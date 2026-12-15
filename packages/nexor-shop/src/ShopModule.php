@@ -10,7 +10,7 @@ use Nexor\Cms\Support\Modules\Module;
  */
 class ShopModule extends Module
 {
-    public const VERSION = '0.2.19';
+    public const VERSION = '0.2.20';
 
     public function code(): string
     {

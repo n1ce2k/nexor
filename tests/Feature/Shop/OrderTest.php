@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Shop;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
@@ -68,6 +69,46 @@ class OrderTest extends TestCase
             ->assertHasErrors(['customer.NAME', 'customer.PHONE']);
 
         $this->assertSame(0, Order::query()->count());
+    }
+
+    public function test_a_signed_in_buyer_finds_the_form_filled(): void
+    {
+        OrderField::factory()->create(['code' => 'RECEIVER_PHONE', 'name' => 'Телефон получателя', 'type' => 'phone', 'sort' => 900]);
+        $user = User::factory()->create(['name' => 'Анна Белова', 'email' => 'anna@example.com', 'phone' => '+7 (900) 123-45-67']);
+        $product = $this->product();
+
+        Livewire::actingAs($user)->withCookies($this->cartCookie([$product->id => 1]))
+            ->test(CartPage::class)
+            ->assertSet('customer.NAME', 'Анна Белова')
+            ->assertSet('customer.PHONE', '+7 (900) 123-45-67')
+            ->assertSet('customer.EMAIL', 'anna@example.com')
+            ->assertSet('customer.RECEIVER_PHONE', '')
+            ->set('customer.NAME', 'Пётр Белов')
+            ->call('placeOrder')
+            ->assertHasNoErrors()
+            // Форма готова к следующему заказу, а не пустая.
+            ->assertSet('customer.NAME', 'Анна Белова');
+
+        // Правка в форме попадает в заказ, но не в аккаунт.
+        $this->assertSame('Пётр Белов', Order::query()->sole()->customerValue('NAME'));
+        $this->assertSame('Анна Белова', $user->fresh()->name);
+    }
+
+    public function test_checkout_is_filled_for_a_buyer_and_empty_for_a_guest(): void
+    {
+        $this->ultimate();
+        $cookie = $this->cartCookie([$this->product()->id => 1]);
+
+        Livewire::withCookies($cookie)->test(Checkout::class)
+            ->assertSet('customer.NAME', '')->assertSet('customer.EMAIL', '');
+
+        // Телефона в аккаунте нет — поле просто пустое.
+        $user = User::factory()->create(['name' => 'Анна Белова', 'email' => 'anna@example.com', 'phone' => null]);
+
+        Livewire::actingAs($user)->withCookies($cookie)->test(Checkout::class)
+            ->assertSet('customer.NAME', 'Анна Белова')
+            ->assertSet('customer.PHONE', '')
+            ->assertSet('customer.EMAIL', 'anna@example.com');
     }
 
     public function test_a_field_added_in_the_panel_joins_the_form(): void

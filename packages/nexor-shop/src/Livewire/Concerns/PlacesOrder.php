@@ -3,7 +3,9 @@
 namespace Nexor\Shop\Livewire\Concerns;
 
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\URL;
+use Nexor\Shop\Enums\OrderFieldType;
 use Nexor\Shop\Models\OrderField;
 use Nexor\Shop\Support\Cart;
 use Nexor\Shop\Support\OrderPlacer;
@@ -25,9 +27,31 @@ trait PlacesOrder
 
     public function mountPlacesOrder(): void
     {
-        foreach ($this->orderFields() as $field) {
-            $this->customer[$field->code] ??= '';
-        }
+        $this->customer += $this->blankCustomer();
+    }
+
+    /**
+     * Чистая форма: вошедшему покупателю подставляем имя, телефон и e-mail из
+     * его аккаунта, остальное — пустое. Править значения можно, аккаунт заказ
+     * не меняет.
+     *
+     * @return array<string, string>
+     */
+    protected function blankCustomer(): array
+    {
+        $fields = $this->orderFields();
+        $user = Auth::user();
+
+        // Второе поле того же типа — «телефон получателя» — уже про другого человека.
+        $known = $user === null ? [] : array_filter([
+            'NAME' => $user->name ?? null,
+            (string) $fields->firstWhere('type', OrderFieldType::Phone)?->code => $user->phone ?? null,
+            (string) $fields->firstWhere('type', OrderFieldType::Email)?->code => $user->email ?? null,
+        ]);
+
+        return $fields
+            ->mapWithKeys(fn (OrderField $field): array => [$field->code => (string) ($known[$field->code] ?? '')])
+            ->all();
     }
 
     /**
@@ -51,7 +75,7 @@ trait PlacesOrder
         $this->paymentUrl = Payments::ready($order->paymentMethod)
             ? URL::signedRoute('shop.payment.pay', ['order' => $order->id])
             : null;
-        $this->customer = array_map(fn () => '', $this->customer);
+        $this->customer = $this->blankCustomer();
 
         // Заказ очистил корзину — и в других вкладках тоже.
         $this->dispatch('cart-updated');
